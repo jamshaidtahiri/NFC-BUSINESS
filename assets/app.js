@@ -57,7 +57,7 @@
     const close = () => { if (d.open) d.close(); };
     d.append(h('div', { class: 'sheet-head' }, h('h2', {}, title), h('button', { type: 'button', class: 'plainbtn', onclick: close }, 'Close')), h('div', { class: 'sheet-body' }, body(close)));
     d.addEventListener('close', () => { d.remove(); if (opts && opts.onclose) opts.onclose(); });
-    d.addEventListener('click', e => { if (e.target === d) close(); });
+    d.addEventListener('click', e => { if (e.target === d && !d.querySelector('form')) close(); });
     document.body.append(d); d.showModal();
     return d;
   }
@@ -319,8 +319,20 @@
           i < P.chapters.length - 1 && { label: 'Move down', run: () => change(() => moveIn(P.chapters, i, 1)) },
           { label: 'Delete this chapter', danger: true, run: () => { change(() => P.chapters.splice(i, 1)); toast('Chapter deleted. Press Undo to bring it back.'); } }]))), blocks(c.blocks, 'c' + i + '.'))));
   }
+  /* Redrawing must not move what the person is looking at. */
+  const jump = y => window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+  const parts = () => [...app.querySelectorAll('main > .wrap')].map(w => [...w.children]);
+  function hold() {
+    const y = window.scrollY, was = document.body.dataset.page, all = parts();
+    for (let i = 0; i < all.length; i++) for (let j = 0; j < all[i].length; j++) {
+      const b = all[i][j].getBoundingClientRect(); if (b.bottom > 80 && b.height) return () => {
+        const el = document.body.dataset.page === was && (parts()[i] || [])[j]; if (!el) { jump(y); return; }
+        jump(y); jump(window.scrollY + el.getBoundingClientRect().top - Math.max(b.top, -200)); };
+    }
+    return () => jump(y);
+  }
   function draw() {
-    const P = S.plan, y = window.scrollY, at = route(), page = at.page === 'plan' || hub.pages[at.page] ? at.page : 'home';
+    const P = S.plan, back = hold(), at = route(), page = at.page === 'plan' || hub.pages[at.page] ? at.page : 'home';
     if (page !== 'plan') S.editing = false;
     brand(P.brand); document.body.classList.toggle('editing', S.editing); document.body.dataset.page = page;
     document.title = (page === 'plan' ? 'Business plan' : hub.pages[page].title) + ' · TapDukaan';
@@ -333,14 +345,14 @@
       h('aside', { class: 'side' }, h('a', { href: '#/home', class: 'home' }, logo(true)), h('nav', { 'aria-label': 'Pages' }, links()), tools()),
       h('div', { class: 'topbar' }, h('a', { href: '#/home', class: 'home' }, logo(true)), h('button', { type: 'button', onclick: () => sheet('Menu', close => [h('nav', { class: 'sheetnav', 'aria-label': 'Pages' }, links(close)), tools()]) }, 'Menu')),
       page === 'plan' ? planPage() : hub.draw(page), h('div', { id: 'bar' }));
-    bar(); if (page === 'plan') spy(); window.scrollTo(0, y);
+    bar(); if (page === 'plan') spy(); back();
   }
   function toChapter(i) { const el = document.getElementById('ch' + i); if (el) el.scrollIntoView(); }
   window.addEventListener('hashchange', () => {
     if (!S.plan) return;
     const at = route(), stay = at.page === 'plan' && document.body.dataset.page === 'plan';
-    if (!stay) { draw(); window.scrollTo(0, 0); }
-    if (at.n !== undefined) toChapter(at.n); else if (stay) window.scrollTo(0, 0);
+    if (!stay) { draw(); jump(0); }
+    if (at.n !== undefined) toChapter(at.n); else if (stay) jump(0);
   });
   function spy() {
     if (!('IntersectionObserver' in window)) return;
@@ -465,7 +477,7 @@
           h('li', {}, 'Press ', h('strong', {}, 'Generate token'), ', copy it and paste it here.')),
         key.el, h('label', { class: 'tick' }, keep, h('span', {}, S.key ? 'Remember it on this device, locked with your password' : 'Remember it on this device. Leave this off on a shared phone or computer')),
         h('button', { class: 'go' }, 'Save my changes'),
-        h('details', {}, h('summary', {}, 'Save without a key'), h('p', {}, 'Download the file, then add it on GitHub’s upload page. It has to be named plan.json.'),
+        h('details', {}, h('summary', {}, 'Save without a key'), h('p', {}, 'Download the file, then add it on GitHub’s upload page. It has to be named plan.json. Attached files can’t go this way; they wait here until you save with a key.'),
           h('div', { class: 'row' }, h('button', { type: 'button', onclick: async () => { const out = copy(S.plan); out.changed = new Date().toISOString(); download('plan.json', await TD.pack(out, S.key)); } }, 'Download plan.json'),
             h('a', { class: 'btn', href: 'https://github.com/' + where.owner + '/' + where.repo + '/upload/' + TD.BRANCH + '/data', target: '_blank', rel: 'noopener noreferrer' }, 'Open upload page'))));
     });
