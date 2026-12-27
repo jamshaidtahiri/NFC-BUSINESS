@@ -1,4 +1,4 @@
-/* The everyday pages: next steps, shops, stands, stock, money, decisions and notes.
+/* The everyday pages: next steps, shops, stands, stock, money, decisions and notes. Invoices are in invoices.js.
    To add a box to a form, add a line to that page's "fields" below. */
 (function () {
   'use strict';
@@ -34,6 +34,7 @@
       stock: { title: 'Stock and parts', one: 'part', name: 'name', empty: 'Nothing listed yet. Add the parts you keep at home.', fields: [
         { k: 'name', label: 'Part', must: true }, { k: 'have', label: 'How many you have', type: 'number' }, { k: 'unit', label: 'Counted in (rolls, pieces)' }, { k: 'low', label: 'Buy more when it drops to', type: 'number' },
         { k: 'price', label: 'Price' }, { k: 'where', label: 'Where to buy it' }, { k: 'link', label: 'Link', type: 'url' }, { k: 'notes', label: 'Notes', type: 'long' }] },
+      invoices: { title: 'Invoices', one: 'invoice', empty: 'No invoices yet. Add one for a shop, then print it or save it as a PDF.' },
       money: { title: 'Money', one: 'entry', name: 'what', empty: 'No entries yet. Add what you spend and what shops pay you.', fields: [
         { k: 'what', label: 'What it was for', must: true }, { k: 'way', label: 'In or out', type: 'pick', options: () => ['Out', 'In'] }, { k: 'amount', label: 'Amount in rupees', type: 'number', must: true }, { k: 'date', label: 'Date', type: 'date' }, { k: 'shop', label: 'Shop', hint: () => names('shops', 'name') }, { k: 'notes', label: 'Notes', type: 'long' }, { k: 'files', label: 'Receipt', type: 'files' }] },
       decisions: { title: 'Decisions', one: 'decision', name: 'text', empty: '', fields: [
@@ -41,7 +42,7 @@
       notes: { title: 'Notes', one: 'note', name: 'title', empty: 'No notes yet. Keep ideas, calls and shop visits here.', fields: [
         { k: 'title', label: 'Title', must: true }, { k: 'date', label: 'Date', type: 'date' }, { k: 'text', label: 'Note', type: 'long', big: true }, { k: 'files', label: 'Files', type: 'files' }] }
     };
-    const order = ['home', 'tasks', 'shops', 'stands', 'stock', 'money', 'decisions', 'notes'];
+    const order = ['home', 'tasks', 'shops', 'stands', 'stock', 'invoices', 'money', 'decisions', 'notes'];
     const fresh = { shops: () => ({ stage: STAGES[0] }), stands: () => ({ status: 'Idea' }), money: () => ({ way: 'Out', date: today() }), notes: () => ({ date: today() }) };
 
     function tidy(p) {
@@ -52,6 +53,7 @@
     function count(id) {
       if (id === 'tasks') return items('tasks').filter(x => !x.done).length;
       if (id === 'stock') return items('stock').filter(low).length;
+      if (id === 'invoices') return inv.unpaid().length;
       if (id === 'decisions') return questions().filter(q => !q.a).length + items('decisions').filter(d => !d.answer).length;
       return 0;
     }
@@ -82,13 +84,14 @@
         return h('form', { class: 'record', onsubmit(e) {
           e.preventDefault(); const out = {}; for (const k in get) out[k] = get[k]();
           if (out.link && !TD.safeUrl(out.link)) { const fixed = 'https://' + out.link; if (/^[^\s]+\.[^\s]+$/.test(out.link) && TD.safeUrl(fixed)) out.link = fixed; else { toast('The link does not look like a web address.'); return; } }
-          close();
+          close(); let saved;
           quick(() => {
             Object.assign(S.plan.files, added); const list = items(id), at = rec ? list.findIndex(x => x.id === rec.id) : -1;
             for (const k in out) if (out[k] === '' || out[k] == null || (Array.isArray(out[k]) && !out[k].length)) delete out[k];
             const next = Object.assign({ id: rec ? rec.id : TD.newId() }, out); if (now.done) next.done = now.done;
-            if (at < 0) list.push(next); else list[at] = next;
+            if (at < 0) list.push(next); else list[at] = next; saved = next;
           });
+          if (id === 'money') inv.asks(saved);
         } }, kids, h('div', { class: 'row end' }, rec ? h('button', { type: 'button', class: 'danger', onclick() { close(); remove(id, rec); } }, 'Delete') : null, h('button', { class: 'go' }, isNew ? 'Add' : 'Done')));
       });
     }
@@ -100,7 +103,7 @@
     const set = (id, rec, k, v) => quick(() => { const x = items(id).find(y => y.id === rec.id); if (v == null || v === '') delete x[k]; else x[k] = v; });
 
     /* ---------- Small pieces ---------- */
-    const add = id => h('button', { type: 'button', class: 'go', onclick: () => form(id) }, 'Add ' + an(pages[id].one));
+    const add = id => h('button', { type: 'button', class: 'go', onclick: () => id === 'invoices' ? inv.form() : form(id) }, 'Add ' + an(pages[id].one));
     const title = (id, x, tag) => h(tag || 'h3', { class: 'rec' }, h('button', { type: 'button', onclick: () => form(id, x) }, x[pages[id].name] || 'No name'));
     const more = x => x ? h('p', { class: 'small' }, T(x)) : null;
     const link = (url, words) => TD.safeUrl(url) ? h('a', { href: TD.safeUrl(url), target: '_blank', rel: 'noopener noreferrer' }, words) : null;
@@ -121,7 +124,7 @@
       return h('article', { class: 'card' }, title('shops', x), x.area ? h('p', { class: 'small' }, x.area) : null, x.person ? h('p', { class: 'small' }, x.person) : null,
         chips.length || x.next ? h('p', { class: 'meta' }, chips.map(c => h('span', { class: 'chip' }, c)), x.next ? h('span', {}, 'Next: ', when(x.next)) : null) : null,
         x.before != null && x.now != null ? h('p', { class: 'small' }, 'Google reviews: ' + x.before + ' before, ' + x.now + ' now') : null,
-        more(x.notes), h('p', { class: 'links' }, x.phone ? link('tel:' + String(x.phone).replace(/[^\d+]/g, ''), 'Call') : null, x.phone && wa(x.phone) ? link(wa(x.phone), 'WhatsApp') : null, link(x.link, 'Review page')), files(x), stage);
+        more(x.notes), h('p', { class: 'links' }, x.phone ? link('tel:' + String(x.phone).replace(/[^\d+]/g, ''), 'Call') : null, x.phone && wa(x.phone) ? link(wa(x.phone), 'WhatsApp') : null, link(x.link, 'Review page')), files(x), h('button', { type: 'button', class: 'plainbtn makeinv', onclick: () => inv.form(null, x.id) }, 'Make an invoice'), stage);
     }
     function ask(q) {
       return h('li', { class: q.a ? 'done' : null }, h('p', { class: 'q' }, T(q.q)), q.a ? h('div', { class: 'a' }, h('span', { class: 'lab' }, 'Your answer'), h('p', {}, T(q.a))) : null,
@@ -129,16 +132,19 @@
           return h('form', { onsubmit(e) { e.preventDefault(); close(); quick(() => { const now = questions().find(y => y.q === q.q); if (now) now.a = el.value.trim(); }); } }, h('p', {}, T(q.q)), h('div', { class: 'field' }, el), h('div', { class: 'row end' }, h('button', { class: 'go' }, 'Done'))); }) }, q.a ? 'Change' : 'Write your answer'));
     }
 
+    const inv = TD.invoices(Object.assign({ items, today, day, when, nothing }, kit));
+
     /* ---------- The pages ---------- */
     const show = {
       home() {
         const todo = items('tasks').filter(x => !x.done).sort(byDue), buy = items('stock').filter(low), shops = items('shops');
-        const soon = shops.filter(x => x.next).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 4), open = count('decisions'), uncounted = items('stock').filter(x => x.have == null).length;
+        const soon = shops.filter(x => x.next).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 4), open = count('decisions'), uncounted = items('stock').filter(x => x.have == null).length, owed = inv.unpaid();
         const box = (id, head, ...kids) => h('section', { class: 'box box-' + id }, h('div', { class: 'boxhead' }, h('h2', {}, head), h('a', { href: '#/' + id }, 'Open')), kids);
         return [h('div', { class: 'homegrid' },
           box('tasks', 'Next steps', todo.length ? h('ul', { class: 'tasks' }, todo.slice(0, 5).map(task)) : nothing('tasks'), h('p', { class: 'row' }, h('button', { type: 'button', onclick: () => form('tasks') }, 'Add a next step'), todo.length > 5 ? h('a', { class: 'btn', href: '#/tasks' }, 'See all ' + todo.length) : null)),
           h('div', { class: 'stack' },
             box('shops', 'Shops', h('ul', { class: 'stages' }, STAGES.map(s => { const n = shops.filter(x => (x.stage || STAGES[0]) === s).length; return h('li', { class: n ? null : 'zero' }, h('strong', {}, n), h('span', {}, s)); })), soon.map(x => h('p', { class: 'soon' }, title('shops', x, 'span'), when(x.next)))),
+            owed.length ? box('invoices', 'Invoices', h('p', {}, h('strong', { class: 'big' }, owed.length), (owed.length === 1 ? 'is' : 'are') + ' not paid yet, ' + rs(owed.reduce((t, x) => t + inv.total(x), 0)) + ' in all')) : null,
             box('decisions', 'Decisions', h('p', {}, open ? h('strong', { class: 'big' }, open) : null, open ? (open === 1 ? 'is' : 'are') + ' waiting for your answer' : 'Everything is decided.')),
             box('stock', 'Stock and parts', buy.length ? h('ul', { class: 'plain' }, buy.map(x => h('li', {}, h('strong', {}, 'Buy more: '), x.name, ' (' + x.have + ' left)'))) : h('p', {}, uncounted ? uncounted + (uncounted === 1 ? ' part has' : ' parts have') + ' no count yet.' : items('stock').length ? 'Nothing is running low.' : pages.stock.empty)))),
         h('section', { class: 'box wide' }, h('div', { class: 'boxhead' }, h('h2', {}, 'Business plan'), h('a', { href: '#/plan' }, 'Open')), h('p', {}, T(S.plan.hero.big)))];
@@ -165,11 +171,13 @@
           h('div', { class: 'count-box' }, step(x, -1), h('span', { class: 'have' }, h('strong', {}, x.have == null ? '?' : x.have), h('small', {}, x.have == null ? 'not counted' : x.unit || '')), step(x, 1)), low(x) ? h('p', { class: 'flag' }, 'Buy more') : null)));
       },
       money() {
-        const all = items('money').slice().sort((a, b) => (a.date || '') < (b.date || '') ? 1 : -1); if (!all.length) return nothing('money');
+        const all = items('money').concat(inv.income()).sort((a, b) => (a.date || '') < (b.date || '') ? 1 : -1); if (!all.length) return nothing('money');
         const sum = w => all.filter(x => (x.way || 'Out') === w).reduce((t, x) => t + (x.amount || 0), 0), i = sum('In'), o = sum('Out');
+        const from = x => { const v = x.invoice || inv.paidBy(x); return v ? h('a', { href: '#/invoices/' + v.id }, x.invoice ? 'Open it' : 'Invoice ' + v.no) : null; };
         return [h('dl', { class: 'totals' }, [['Money in', i], ['Money out', o], [i - o < 0 ? 'Still to earn back' : 'Left over', Math.abs(i - o)]].map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, rs(b))))),
-          h('div', { class: 'sheetlike' }, all.map(x => h('article', { class: 'entry' }, h('div', {}, title('money', x), h('p', { class: 'meta' }, when(x.date, true), x.shop ? h('span', {}, x.shop) : null), more(x.notes), files(x)), h('strong', { class: x.way === 'In' ? 'in' : 'out' }, (x.way === 'In' ? '+ ' : '− ') + rs(x.amount || 0)))))];
+          h('div', { class: 'sheetlike' }, all.map(x => h('article', { class: 'entry' }, h('div', {}, x.invoice ? h('h3', { class: 'rec' }, x.what) : title('money', x), h('p', { class: 'meta' }, when(x.date, true), x.shop ? h('span', {}, x.shop) : null, from(x)), more(x.notes), files(x)), h('strong', { class: x.way === 'In' ? 'in' : 'out' }, (x.way === 'In' ? '+ ' : '− ') + rs(x.amount || 0)))))];
       },
+      invoices: n => inv.show(n),
       decisions() {
         const q = questions(), all = items('decisions'), open = all.filter(x => !x.answer), done = all.filter(x => x.answer).sort((a, b) => (a.date || '') < (b.date || '') ? 1 : -1);
         const card = x => h('li', { class: x.answer ? 'done' : null }, h('div', { class: 'q' }, title('decisions', x, 'div')), x.answer ? h('div', { class: 'a' }, h('span', { class: 'lab' }, 'Decided' + (x.date ? ' ' + day(x.date) : '')), h('p', {}, T(x.answer))) : null, more(x.notes), files(x), x.answer ? null : h('button', { type: 'button', class: 'answer', onclick: () => form('decisions', x, { date: today() }) }, 'Write what you decided'));
@@ -181,10 +189,10 @@
         return h('div', { class: 'cards' }, all.map(x => h('article', { class: 'card' }, title('notes', x), h('p', { class: 'meta' }, when(x.date, true)), x.text ? h('p', {}, T(x.text)) : null, files(x))));
       }
     };
-    function draw(id) {
+    function draw(id, n) {
       const P = pages[id];
-      return h('main', { id: 'top', class: 'hub hub-' + id }, h('header', { class: 'phead' }, h('div', { class: 'phead-in' }, h('h1', {}, id === 'home' ? 'What’s next' : P.title), P.fields ? add(id) : null), h('div', { class: 'awning', 'aria-hidden': 'true' })), h('div', { class: 'pbody' }, show[id]()));
+      return h('main', { id: 'top', class: 'hub hub-' + id }, h('header', { class: 'phead' }, h('div', { class: 'phead-in' }, h('h1', {}, id === 'home' ? 'What’s next' : P.title), P.one ? add(id) : null), h('div', { class: 'awning', 'aria-hidden': 'true' })), h('div', { class: 'pbody' }, show[id](n)));
     }
-    return { pages, order, count, draw, tidy };
+    return { pages, order, count, draw, tidy, name: (id, n) => id === 'invoices' ? inv.name(n) : null };
   };
 })();

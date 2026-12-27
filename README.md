@@ -1,6 +1,6 @@
 # TapDukaan business page
 
-The page where TapDukaan is run: next steps, shops, stands and print files, stock, money, decisions, notes and the business plan. It isn't a shop. Nobody buys anything here.
+The page where TapDukaan is run: next steps, shops, stands and print files, stock, invoices, money, decisions, notes and the business plan. It isn't a shop. Nobody buys or pays for anything here; an invoice is a record to print or save as a PDF.
 
 **Open it:** the GitHub Pages address of this repository. It asks for the password first.
 

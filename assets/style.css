@@ -290,7 +290,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:600;padding:8px 0}
  @keyframes open{from{transform:scale(.6) rotate(-20deg);opacity:0}to{transform:none;opacity:1}}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#toast{transition:none}}
-@media print{.side,.topbar,#bar,#toast{display:none}main{margin:0}}
+
 
 /* ---------- Everyday pages ---------- */
 .main-nav a.on{background:var(--deep2)}
@@ -377,4 +377,41 @@ textarea{resize:vertical;line-height:1.5}
  .stages li{font-size:12.5px}
  .totals{gap:8px}.totals div{padding:10px 12px}.totals dd{font-size:20px}.totals dt{font-size:13px}
  .stockrow{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ---------- Invoices ---------- */
+.rec a{color:inherit;text-decoration:none}.rec a:hover{text-decoration:underline}
+.chip.paid{background:var(--found-bg);color:var(--found)}.chip.late{background:var(--est-bg);color:var(--est)}
+.card .makeinv{padding:8px 0;min-height:40px;display:block}
+.totals.two-up{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.inv-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px 10px;background:var(--tint);border-radius:14px;padding:10px 12px 6px;margin-top:8px}
+.inv-row label{font-size:14px}.inv-row .lab{display:block}
+.inv-row input{display:block;width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--soft);border-radius:12px;background:#fff;color:#201627}
+.inv-what,.inv-end{grid-column:1/-1}.inv-end{display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.inv-total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;font-weight:600}.inv-total strong{font-family:var(--display);font-size:24px;font-weight:800;margin-left:6px}
+.inv-tools{margin:0 0 18px}.tip{background:var(--est-bg);color:var(--est);border-radius:14px;padding:10px 16px;margin-bottom:18px;max-width:800px}.inv-tip{margin-top:12px;max-width:800px}
+.paper{background:#fff;color:#201627;border:1px solid var(--line);border-radius:6px;padding:44px 46px;max-width:800px;font-size:16px;line-height:1.5;overflow-wrap:anywhere;box-shadow:0 8px 30px rgba(30,10,40,.08)}
+.paper header,.paper .billto{display:flex;justify-content:space-between;gap:24px}
+.paper .logo{width:190px;margin-bottom:12px}.paper h2{font-size:34px}.paper .num{text-align:right;flex:none}
+.paper .who{font-weight:700;font-size:18px}.paper .billto{margin:30px 0 24px}.paper section{margin-top:26px}
+.paper .stamp{display:inline-block;border:3px solid var(--found);color:var(--found);border-radius:10px;padding:0 16px;font:800 25px/1.5 var(--display)}
+.lines .l{display:grid;grid-template-columns:minmax(0,1fr) 84px 118px 118px;gap:12px;padding:11px 0;border-bottom:1px solid #DDD5E2;break-inside:avoid}
+.lines .head{font-weight:700;font-size:14.5px;border-bottom:2px solid #201627}.lines .r{text-align:right}
+.grand{display:flex;justify-content:flex-end;align-items:baseline;gap:24px;margin-top:14px;font-size:18px}.grand strong{font:800 30px/1.2 var(--display)}
+@media (max-width:760px){
+ .paper{padding:22px 18px;font-size:15px}.paper .logo{width:138px}.paper h2{font-size:26px}
+ .paper header,.paper .billto{gap:14px}.paper .who{font-size:16.5px}
+ .lines .l{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.lines .head{display:none}
+ .lines [role=cell]:first-child{grid-column:1/-1;font-weight:700}.lines [role=cell]:nth-child(3){display:none}.lines [role=cell]:nth-child(2)::before{content:"Quantity "}
+ .grand strong{font-size:25px}
+}
+@media print{
+ @page{margin:14mm}
+ .side,.topbar,#bar,#toast,.phead .go{display:none!important}main{margin:0;padding:0}
+ .hub-invoices .phead,.inv-tools,.tip,.inv-tip{display:none}.hub-invoices .pbody{padding:0;max-width:none}body{background:#fff}
+ .paper{border:0;box-shadow:none;padding:0;max-width:none;border-radius:0;font-size:12pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .paper .logo{width:190px}.paper h2{font-size:34px}
+ .lines .l{grid-template-columns:minmax(0,1fr) 84px 118px 118px;gap:12px}.lines .head{display:grid}
+ .lines [role=cell]:first-child{grid-column:auto;font-weight:400}.lines [role=cell]:nth-child(3){display:block}.lines [role=cell]:nth-child(2)::before{content:none}
 }

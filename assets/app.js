@@ -300,7 +300,7 @@
     return s;
   }
   let numbers = [];
-  const route = () => { const m = /^#\/([a-z]+)(?:\/(\d+))?/.exec(location.hash); return m ? { page: m[1], n: m[2] } : { page: 'home' }; };
+  const route = () => { const m = /^#\/([a-z]+)(?:\/([0-9a-z]+))?/.exec(location.hash); return m ? { page: m[1], n: m[2] } : { page: 'home' }; };
   function planPage() {
     const P = S.plan, ed = S.editing, hero = P.hero, set = (o, k) => [() => o[k], v => { o[k] = v; }];
     const T = (tag, cls, o, k, label) => text(tag, cls, ...set(o, k), { label, k: 'hero.' + k });
@@ -335,7 +335,7 @@
     const P = S.plan, back = hold(), at = route(), page = at.page === 'plan' || hub.pages[at.page] ? at.page : 'home';
     if (page !== 'plan') S.editing = false;
     brand(P.brand); document.body.classList.toggle('editing', S.editing); document.body.dataset.page = page;
-    document.title = (page === 'plan' ? 'Business plan' : hub.pages[page].title) + ' · TapDukaan';
+    document.title = page !== 'plan' && hub.name(page, at.n) || (page === 'plan' ? 'Business plan' : hub.pages[page].title) + ' · TapDukaan'; /* an invoice's PDF takes this name */
     let n = 0; numbers = P.chapters.map(c => c.numbered ? ++n : null);
     const links = close => [
       h('div', { class: 'main-nav' }, hub.order.concat('plan').map(id => { const c = id === 'plan' ? 0 : hub.count(id); return h('a', { href: '#/' + id, class: id === page ? 'on' : null, 'aria-current': id === page ? 'page' : null, onclick: close || null }, h('span', {}, id === 'plan' ? 'Business plan' : hub.pages[id].title), c ? h('span', { class: 'count' }, c) : null); })),
@@ -344,7 +344,7 @@
     app.replaceChildren(
       h('aside', { class: 'side' }, h('a', { href: '#/home', class: 'home' }, logo(true)), h('nav', { 'aria-label': 'Pages' }, links()), tools()),
       h('div', { class: 'topbar' }, h('a', { href: '#/home', class: 'home' }, logo(true)), h('button', { type: 'button', onclick: () => sheet('Menu', close => [h('nav', { class: 'sheetnav', 'aria-label': 'Pages' }, links(close)), tools()]) }, 'Menu')),
-      page === 'plan' ? planPage() : hub.draw(page), h('div', { id: 'bar' }));
+      page === 'plan' ? planPage() : hub.draw(page, at.n), h('div', { id: 'bar' }));
     bar(); if (page === 'plan') spy(); back();
   }
   function toChapter(i) { const el = document.getElementById('ch' + i); if (el) el.scrollIntoView(); }
@@ -352,7 +352,7 @@
     if (!S.plan) return;
     const at = route(), stay = at.page === 'plan' && document.body.dataset.page === 'plan';
     if (!stay) { draw(); jump(0); }
-    if (at.n !== undefined) toChapter(at.n); else if (stay) jump(0);
+    if (at.page === 'plan' && at.n !== undefined) toChapter(at.n); else if (stay) jump(0);
   });
   function spy() {
     if (!('IntersectionObserver' in window)) return;
@@ -607,7 +607,7 @@
       download(f.name, bytes, f.type || 'application/octet-stream'); toast('Downloaded ' + f.name + '.');
     } catch (e) { toast('That file didn’t open. Check your connection and try again.', true); }
   }
-  const hub = TD.hub({ S, h, quick, sheet, menu, toast, pickFile, pickPicture, picture, attach, openFile, undo: () => { undo(); if (where && S.token) saveNow(); }, rs });
+  const hub = TD.hub({ S, h, quick, sheet, menu, toast, pickFile, pickPicture, picture, attach, openFile, logo, undo: () => { undo(); if (where && S.token) saveNow(); }, rs });
   TD._state = S;
   start();
 })();
