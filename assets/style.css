@@ -403,7 +403,7 @@ textarea{resize:vertical;line-height:1.5}
  .paper{padding:22px 18px;font-size:15px}.paper .logo{width:138px}.paper h2{font-size:26px}
  .paper header,.paper .billto{gap:14px}.paper .who{font-size:16.5px}
  .lines .l{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.lines .head{display:none}
- .lines [role=cell]:first-child{grid-column:1/-1;font-weight:700}.lines [role=cell]:nth-child(3){display:none}.lines [role=cell]:nth-child(2)::before{content:"Quantity "}
+ .lines [role=cell]:first-child{grid-column:1/-1;font-weight:700}.lines [role=cell]:nth-child(3){display:none}.lines [role=cell]:nth-child(2){text-align:left}.lines [role=cell]:nth-child(2)::before{content:"Quantity "}
  .grand strong{font-size:25px}
 }
 @media print{
@@ -413,5 +413,5 @@ textarea{resize:vertical;line-height:1.5}
  .paper{border:0;box-shadow:none;padding:0;max-width:none;border-radius:0;font-size:12pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .paper .logo{width:190px}.paper h2{font-size:34px}
  .lines .l{grid-template-columns:minmax(0,1fr) 84px 118px 118px;gap:12px}.lines .head{display:grid}
- .lines [role=cell]:first-child{grid-column:auto;font-weight:400}.lines [role=cell]:nth-child(3){display:block}.lines [role=cell]:nth-child(2)::before{content:none}
+ .lines [role=cell]:first-child{grid-column:auto;font-weight:400}.lines [role=cell]:nth-child(3){display:block}.lines [role=cell]:nth-child(2){text-align:right}.lines [role=cell]:nth-child(2)::before{content:none}
 }

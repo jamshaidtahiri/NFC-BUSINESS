@@ -41,7 +41,7 @@
       sheet(rec ? 'Change invoice ' + rec.no : 'Add an invoice', close => {
         const text = (v, more) => h('input', Object.assign({ type: 'text', value: v == null ? '' : v }, more));
         const no = text(now.no, { required: true }), date = text(now.date, { type: 'date', required: true }), due = text(now.due, { type: 'date' }), to = text(now.to, { required: true }), address = h('textarea', { rows: 2, value: now.address || '' }), notes = h('textarea', { rows: 2, value: now.notes || '' });
-        const pick = h('select', { onchange: () => { const s = shops.find(x => x.id === pick.value); if (s) { to.value = s.name || ''; address.value = s.area || ''; } } }, h('option', { value: '' }, 'Someone else'), shops.map(s => h('option', { value: s.id }, s.name)));
+        const pick = h('select', { onchange: () => { const s = shops.find(x => x.id === pick.value); if (s) { to.value = s.name || ''; address.value = s.area || ''; } } }, h('option', { value: '' }, 'Choose, or type a name below'), shops.map(s => h('option', { value: s.id }, s.name)));
         const was = shops.find(s => s.id === (shopId || now.shop)); pick.value = was ? was.id : ''; if (shopId && was) pick.dispatchEvent(new Event('change'));
         const old = new Map(); all().forEach(x => x.lines.forEach(l => old.set(l.what.toLowerCase(), l)));
         const sum = h('strong', {}), box = h('div', { class: 'inv-edit' }), rows = [];
