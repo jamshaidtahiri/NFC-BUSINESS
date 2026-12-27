@@ -71,8 +71,8 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
   function passwordField(label, name, auto) {
-    const input = h('input', { type: 'password', name, autocomplete: auto, required: true, autocapitalize: 'off', spellcheck: 'false' });
-    const eye = h('button', { type: 'button', class: 'plainbtn', onclick() { const show = input.type === 'password'; input.type = show ? 'text' : 'password'; eye.textContent = show ? 'Hide' : 'Show'; } }, 'Show');
+    const input = h('input', { type: 'password', name, autocomplete: auto, required: true, autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
+    const eye = h('button', { type: 'button', class: 'plainbtn', 'aria-label': 'Show or hide what you typed', onclick() { const show = input.type === 'password'; input.type = show ? 'text' : 'password'; eye.textContent = show ? 'Hide' : 'Show'; } }, 'Show');
     return { input, el: h('label', { class: 'field' }, h('span', {}, label), h('span', { class: 'with-btn' }, input, eye)) };
   }
   function brand(n) {
