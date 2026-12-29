@@ -525,13 +525,13 @@
           for (const id in j.hub || {}) if (Array.isArray(S.plan.hub[id])) j.hub[id].forEach(x => { if (!S.plan.hub[id].some(y => y.id === x.id)) S.plan.hub[id].push(x); }); });
         location.hash = '#/plan/' + has(); if (!S.token) toast('Added. Press Save to keep it.', true); } }, 'Add it'))]);
   }
-  /* Puts a shop's page online, or takes it down when there is no html. */
-  async function publish(slug, html, then) {
-    if (!where) { if (html) download('index.html', html, 'text/html'); return; }
-    if (!S.token) { connect(() => publish(slug, html, then)); return; }
+  /* Puts a shop's page online, or takes it down when there are no files. */
+  async function publish(slug, files, then) {
+    if (!where) { if (files) download('index.html', files['index.html'], 'text/html'); return; }
+    if (!S.token) { connect(() => publish(slug, files, then)); return; }
     toast('Sending…', true);
-    try { await git.page(slug, html); then(); }
-    catch (e) { if ([401, 403, 404].includes(e.code)) { forget(); connect(() => publish(slug, html, then), TD.why(e)); } else toast(e.code === 'offline' ? 'No connection to GitHub. Nothing was sent. Try again when you are online.' : 'It didn’t go through. Try again in a minute.', true); }
+    try { await git.page(slug, files); then(); }
+    catch (e) { if ([401, 403, 404].includes(e.code)) { forget(); connect(() => publish(slug, files, then), TD.why(e)); } else toast(e.code === 'offline' ? 'No connection to GitHub. Nothing was sent. Try again when you are online.' : 'It didn’t go through. Try again in a minute.', true); }
   }
   const address = path => new URL(path, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   /* Reads a backup or the first file. Files packed inside it are locked and wait for the next save. */

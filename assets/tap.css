@@ -24,3 +24,8 @@
 .tap .told b{font:800 25px/1.15 "Baloo 2",system-ui,sans-serif}.tap .told p{margin:8px 0 18px}
 .tap .told a{display:block;padding:15px;border-radius:16px;background:var(--ink);color:#fff;font-weight:700}
 @media (max-height:600px){.tap .tw{padding-top:32px}.tap h1{font-size:31px}.tap .big{min-height:164px;margin-top:16px}.tap .more a{min-height:98px}}
+.tap .deal{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0;margin-top:24px;min-height:92px;border-radius:16px;background:#FFD43B;color:#16181A;text-align:left;-webkit-mask:radial-gradient(circle 11px at 128px 0,transparent 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 11px at 128px 100%,transparent 98%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(circle 11px at 128px 0,transparent 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 11px at 128px 100%,transparent 98%,#000) bottom/100% 51% no-repeat}
+.tap .deal b{width:128px;text-align:center;font:800 38px/1 "Baloo 2",system-ui,sans-serif;border-right:3px dashed rgba(22,24,26,.45);padding:16px 0 12px}
+.tap .deal span{padding:12px 14px 12px 18px;font-weight:700;font-size:18px;line-height:1.25}.tap .deal small{display:block;font-weight:400;font-size:15.5px}
+.tap [hidden]{display:none}
+.tap .deal+.more{margin-top:14px}

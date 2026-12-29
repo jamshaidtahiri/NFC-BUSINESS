@@ -420,6 +420,6 @@ textarea{resize:vertical;line-height:1.5}
 .tapintro{display:grid;grid-template-columns:300px minmax(0,1fr);gap:36px;align-items:start;margin-bottom:34px}.tapintro .list{margin:14px 0}.tapintro h3{font-size:20px;margin:24px 0 8px}
 .addr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:600;overflow-wrap:anywhere}
 .tapframe{border:8px solid #201627;border-radius:34px;overflow:hidden;background:#fff;max-width:340px;margin:0 auto;width:100%}
-.tapframe .tw{padding:34px 14px 0}.tapframe h1{font-size:30px}.tapframe .big{min-height:170px}.tapframe .big b{font-size:27px}.tapframe .more a{min-height:92px;font-size:14px}.tapframe .more{gap:7px}.tapframe .told{display:none!important}
+.tapframe .tw{padding:34px 14px 0}.tapframe h1{font-size:30px}.tapframe .big{min-height:170px}.tapframe .big b{font-size:27px}.tapframe .more a{min-height:92px;font-size:14px}.tapframe .more{gap:7px}.tapframe .deal{min-height:74px;margin-top:20px}.tapframe .deal span{font-size:16px}.tapframe .deal small{font-size:14px}.tapbase{margin:0 0 14px}.tapframe .told{display:none!important}
 .sheet .tap p{margin-top:6px}
 @media (max-width:760px){.tapintro{grid-template-columns:minmax(0,1fr);gap:24px}}

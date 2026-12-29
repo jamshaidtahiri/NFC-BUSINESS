@@ -207,12 +207,14 @@
         try { await put('data/files/' + id + '.bin', TD.b64(bytes), 'Add a file'); }
         catch (e) { if (e.code !== 422) throw e; /* already there from an earlier try */ }
       },
-      /* A shop's public page, on the site's own branch. No text means: take it offline. */
-      async page(slug, text) {
-        const path = '/contents/s/' + slug + '/index.html'; let sha;
-        try { sha = (await (await call(path + '?ref=main')).json()).sha; } catch (e) { if (e.code !== 404) throw e; }
-        if (text == null) { if (sha) await call(path, { method: 'DELETE', body: JSON.stringify({ message: 'Take a shop page offline', sha, branch: 'main' }) }); return; }
-        await call(path, { method: 'PUT', body: JSON.stringify({ message: 'Update a shop page', content: TD.b64(enc.encode(text)), sha, branch: 'main' }) });
+      /* A shop's public pages, on the site's own branch. The files that are not given are taken offline. */
+      async page(slug, files) {
+        for (const name of ['offer/index.html', 'staff/index.html', 'index.html']) {
+          const path = '/contents/s/' + slug + '/' + name, text = files && files[name]; let sha;
+          try { sha = (await (await call(path + '?ref=main')).json()).sha; } catch (e) { if (e.code !== 404) throw e; }
+          if (text != null) { if (!sha || sha !== await TD.gitSha(text)) await call(path, { method: 'PUT', body: JSON.stringify({ message: 'Update a shop page', content: TD.b64(enc.encode(text)), sha, branch: 'main' }) }); }
+          else if (sha) await call(path, { method: 'DELETE', body: JSON.stringify({ message: 'Take a shop page offline', sha, branch: 'main' }) });
+        }
       },
       async versions() {
         const r = await call('/commits?per_page=30&sha=' + TD.BRANCH + '&path=' + encodeURIComponent(TD.FILE));
