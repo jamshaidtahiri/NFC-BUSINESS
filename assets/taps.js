@@ -21,7 +21,7 @@
     const told = { review: ['Google review', 'On a real shop’s page, this opens the shop’s own review page on Google.'], whatsapp: ['WhatsApp', 'On a real shop’s page, this opens a WhatsApp chat with the shop.'], menu: [word, 'On a real shop’s page, this opens the shop’s own menu.'], website: ['Website', 'On a real shop’s page, this opens the shop’s website.'] };
     const to = k => sample ? '#' + k : go[k], small = ['whatsapp', 'menu', 'website'].filter(k => sample || go[k]);
     const m = el(doc, inside ? 'div' : 'main', { class: 'tap', id: inside ? null : 'top' }, el(doc, 'div', { class: 'roof' }),
-      el(doc, 'div', { class: 'in' }, el(doc, 'h1', { dir: 'auto' }, x.name || ''), x.line ? el(doc, 'p', { class: 'line', dir: 'auto' }, x.line) : null,
+      el(doc, 'div', { class: 'tw' }, el(doc, 'h1', { dir: 'auto' }, x.name || ''), x.line ? el(doc, 'p', { class: 'under', dir: 'auto' }, x.line) : null,
         sample || go.review ? el(doc, 'a', { class: 'big', href: to('review'), rel: sample ? null : 'noopener' }, icon(doc, 'review'), el(doc, 'b', {}, 'Review us on Google'), el(doc, 'span', {}, 'Tell others how it was')) : null,
         small.length ? el(doc, 'nav', { class: 'more', 'aria-label': 'More from ' + (x.name || 'us') }, small.map(k => el(doc, 'a', { href: to(k), rel: sample ? null : 'noopener' }, icon(doc, k), name[k]))) : null,
         sample ? el(doc, 'p', { class: 'sample' }, 'This is a sample. The shop is made up, and the buttons only show what they would do.') : null),
