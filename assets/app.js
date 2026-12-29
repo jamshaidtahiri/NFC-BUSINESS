@@ -493,7 +493,8 @@
         h('div', { class: 'menu' },
           where ? act('Add another person or device', share) : null,
           act('Download a backup (attached files not included)', () => download('tapdukaan-hub.json', JSON.stringify(S.plan, null, 1))),
-          act('Open a backup file', () => pickFile('', async f => { try { const p = await readPlan(await f.text()); change(() => { S.plan = p; }); toast('Opened. Press Save to keep it.'); } catch (e) { toast('That is not a TapDukaan file.'); } })),
+          act('Add a new section from a file', openAny),
+          act('Open a backup file', openAny),
           where && S.sha ? act('Earlier versions', versions) : null,
           where ? act(S.key ? 'Change the password' : 'Lock it with a password', newPassword) : null,
           where && store.get('token') ? act('Forget the saving key on this device', () => { forget(); toast('The saving key is gone from this device.'); }) : null),
@@ -509,6 +510,30 @@
       h('p', { class: 'hint' }, 'They don’t need a GitHub account. Don’t send the password or a key by chat or email. To stop a device from saving, delete its key on GitHub, under Settings, Developer settings.'),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'go', onclick: close }, 'Got it'))]);
   }
+  const openAny = () => pickFile('', async f => {
+    try { const t = await f.text(), j = JSON.parse(t); if (j.app === 'tapdukaan-add') { addSection(j); return; } const p = await readPlan(t); change(() => { S.plan = p; }); toast('Opened. Press Save to keep it.'); }
+    catch (e) { toast('That is not a TapDukaan file.'); }
+  });
+  /* Adds a chapter and list entries to what is there. Nothing of theirs is replaced, except a sentence that still reads exactly as the file expects. */
+  function addSection(j) {
+    if (!j.chapter || !Array.isArray(j.chapter.blocks)) throw new Error('not a section');
+    const has = () => S.plan.chapters.findIndex(c => c.title === j.chapter.title), swap = (x, r) => { let n = 0; for (const k in x) { if (x[k] === r.from) { x[k] = r.to; n++; } else if (x[k] && typeof x[k] === 'object') n += swap(x[k], r); } return n; };
+    if (has() >= 0) { toast('You already have “' + j.chapter.title + '”.', true); location.hash = '#/plan/' + has(); return; }
+    sheet('Add “' + j.chapter.title + '”?', close => [h('ul', { class: 'list' }, (j.adds || []).map(t => h('li', {}, t))), h('p', { class: 'hint' }, 'Everything you wrote stays as it is. You can change or delete the new parts like any others.'),
+      h('div', { class: 'row end' }, h('button', { type: 'button', class: 'go', onclick() { close();
+        quick(() => { const at = S.plan.chapters.findIndex(c => c.title === j.after); (j.swap || []).forEach(r => swap(S.plan.chapters, r)); S.plan.chapters.splice(at < 0 ? S.plan.chapters.length : at + 1, 0, j.chapter);
+          for (const id in j.hub || {}) if (Array.isArray(S.plan.hub[id])) j.hub[id].forEach(x => { if (!S.plan.hub[id].some(y => y.id === x.id)) S.plan.hub[id].push(x); }); });
+        location.hash = '#/plan/' + has(); if (!S.token) toast('Added. Press Save to keep it.', true); } }, 'Add it'))]);
+  }
+  /* Puts a shop's page online, or takes it down when there is no html. */
+  async function publish(slug, html, then) {
+    if (!where) { if (html) download('index.html', html, 'text/html'); return; }
+    if (!S.token) { connect(() => publish(slug, html, then)); return; }
+    toast('Sending…', true);
+    try { await git.page(slug, html); then(); }
+    catch (e) { if ([401, 403, 404].includes(e.code)) { forget(); connect(() => publish(slug, html, then), TD.why(e)); } else toast(e.code === 'offline' ? 'No connection to GitHub. Nothing was sent. Try again when you are online.' : 'It didn’t go through. Try again in a minute.', true); }
+  }
+  const address = path => new URL(path, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   /* Reads a backup or the first file. Files packed inside it are locked and wait for the next save. */
   async function readPlan(t) {
     const p = JSON.parse(t), q = p && p.format === 'open' ? p.plan : p; if (!TD.isPlan(q)) throw new Error('not a plan');
@@ -607,7 +632,7 @@
       download(f.name, bytes, f.type || 'application/octet-stream'); toast('Downloaded ' + f.name + '.');
     } catch (e) { toast('That file didn’t open. Check your connection and try again.', true); }
   }
-  const hub = TD.hub({ S, h, quick, sheet, menu, toast, pickFile, pickPicture, picture, attach, openFile, logo, undo: () => { undo(); if (where && S.token) saveNow(); }, rs });
+  const hub = TD.hub({ S, h, quick, sheet, menu, toast, pickFile, pickPicture, picture, attach, openFile, logo, publish, address, undo: () => { undo(); if (where && S.token) saveNow(); }, rs });
   TD._state = S;
   start();
 })();

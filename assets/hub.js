@@ -1,4 +1,4 @@
-/* The everyday pages: next steps, shops, stands, stock, money, decisions and notes. Invoices are in invoices.js.
+/* The everyday pages: next steps, shops, stands, stock, money, decisions and notes. Invoices are in invoices.js, tap pages in taps.js.
    To add a box to a form, add a line to that page's "fields" below. */
 (function () {
   'use strict';
@@ -31,6 +31,7 @@
       stands: { title: 'Stands and files', one: 'design', name: 'name', empty: 'No designs yet. Add a stand, faceplate or tag with its print files.', fields: [
         { k: 'name', label: 'Name', must: true }, { k: 'status', label: 'Status', type: 'pick', options: () => ['Idea', 'Designed, not printed', 'Test printed', 'Ready to sell', 'Kept, not in use'] }, { k: 'photo', label: 'Picture', type: 'photo' },
         { k: 'weight', label: 'Plastic, in grams', type: 'number' }, { k: 'size', label: 'Size' }, { k: 'print', label: 'How to print it', type: 'long' }, { k: 'link', label: '3D view or other link', type: 'url' }, { k: 'notes', label: 'Notes', type: 'long' }, { k: 'files', label: 'Print files', type: 'files' }] },
+      taps: { title: 'Tap pages', one: 'tap page', name: 'name', empty: 'No shop has a page yet. Add one, look at it, then put it online.', fields: [] },
       stock: { title: 'Stock and parts', one: 'part', name: 'name', empty: 'Nothing listed yet. Add the parts you keep at home.', fields: [
         { k: 'name', label: 'Part', must: true }, { k: 'have', label: 'How many you have', type: 'number' }, { k: 'unit', label: 'Counted in (rolls, pieces)' }, { k: 'low', label: 'Buy more when it drops to', type: 'number' },
         { k: 'price', label: 'Price' }, { k: 'where', label: 'Where to buy it' }, { k: 'link', label: 'Link', type: 'url' }, { k: 'notes', label: 'Notes', type: 'long' }] },
@@ -42,7 +43,7 @@
       notes: { title: 'Notes', one: 'note', name: 'title', empty: 'No notes yet. Keep ideas, calls and shop visits here.', fields: [
         { k: 'title', label: 'Title', must: true }, { k: 'date', label: 'Date', type: 'date' }, { k: 'text', label: 'Note', type: 'long', big: true }, { k: 'files', label: 'Files', type: 'files' }] }
     };
-    const order = ['home', 'tasks', 'shops', 'stands', 'stock', 'invoices', 'money', 'decisions', 'notes'];
+    const order = ['home', 'tasks', 'shops', 'stands', 'taps', 'stock', 'invoices', 'money', 'decisions', 'notes'];
     const fresh = { shops: () => ({ stage: STAGES[0] }), stands: () => ({ status: 'Idea' }), money: () => ({ way: 'Out', date: today() }), notes: () => ({ date: today() }) };
 
     function tidy(p) {
@@ -83,7 +84,8 @@
         });
         return h('form', { class: 'record', onsubmit(e) {
           e.preventDefault(); const out = {}; for (const k in get) out[k] = get[k]();
-          if (out.link && !TD.safeUrl(out.link)) { const fixed = 'https://' + out.link; if (/^[^\s]+\.[^\s]+$/.test(out.link) && TD.safeUrl(fixed)) out.link = fixed; else { toast('The link does not look like a web address.'); return; } }
+          for (const f of P.fields) { const v = out[f.k]; if (f.type !== 'url' || !v || TD.safeUrl(v)) continue; const fixed = 'https://' + v; if (/^[^\s]+\.[^\s]+$/.test(v) && TD.safeUrl(fixed)) out[f.k] = fixed; else { toast('This does not look like a web address: ' + v); return; } }
+          const wrong = P.check && P.check(out, rec); if (wrong) { toast(wrong, true); return; }
           close(); let saved;
           quick(() => {
             Object.assign(S.plan.files, added); const list = items(id), at = rec ? list.findIndex(x => x.id === rec.id) : -1;
@@ -97,6 +99,7 @@
     }
     function remove(id, rec) {
       const at = items(id).findIndex(x => x.id === rec.id); if (at < 0) return;
+      if (id === 'taps' && rec.live) { toast('Take the page offline first, then delete it.', true); return; }
       quick(() => items(id).splice(at, 1));
       toast('Deleted.', true, { label: 'Bring back', run: () => quick(() => items(id).splice(at, 0, rec)) });
     }
@@ -112,7 +115,7 @@
     const when = (d, done) => d ? h('span', { class: 'when' + (!done && d < today() ? ' past' : !done && d === today() ? ' now' : '') }, !done && d === today() ? 'Today' : day(d)) : null;
     const nothing = id => h('div', { class: 'nothing' }, h('p', {}, pages[id].empty));
     const byDue = (a, b) => (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : 0;
-    function wa(p) { let d = String(p).replace(/[^\d+]/g, ''); if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '92' + d.slice(1); return d.length >= 10 ? 'https://wa.me/' + d : null; }
+    const wa = TD.waLink;
 
     function task(x) {
       const tick = h('input', { type: 'checkbox', checked: !!x.done, 'aria-label': 'Done: ' + x.text, onchange: () => set('tasks', x, 'done', x.done ? null : today()) });
@@ -132,6 +135,7 @@
           return h('form', { onsubmit(e) { e.preventDefault(); close(); quick(() => { const now = questions().find(y => y.q === q.q); if (now) now.a = el.value.trim(); }); } }, h('p', {}, T(q.q)), h('div', { class: 'field' }, el), h('div', { class: 'row end' }, h('button', { class: 'go' }, 'Done'))); }) }, q.a ? 'Change' : 'Write your answer'));
     }
 
+    const taps = TD.taps(Object.assign({ items, nothing, title }, kit)); pages.taps.fields = taps.fields; pages.taps.check = taps.check;
     const inv = TD.invoices(Object.assign({ items, today, day, when, nothing }, kit));
 
     /* ---------- The pages ---------- */
@@ -178,6 +182,7 @@
           h('div', { class: 'sheetlike' }, all.map(x => h('article', { class: 'entry' }, h('div', {}, x.invoice ? h('h3', { class: 'rec' }, x.what) : title('money', x), h('p', { class: 'meta' }, when(x.date, true), x.shop ? h('span', {}, x.shop) : null, from(x)), more(x.notes), files(x)), h('strong', { class: x.way === 'In' ? 'in' : 'out' }, (x.way === 'In' ? '+ ' : '− ') + rs(x.amount || 0)))))];
       },
       invoices: n => inv.show(n),
+      taps: () => taps.show(),
       decisions() {
         const q = questions(), all = items('decisions'), open = all.filter(x => !x.answer), done = all.filter(x => x.answer).sort((a, b) => (a.date || '') < (b.date || '') ? 1 : -1);
         const card = x => h('li', { class: x.answer ? 'done' : null }, h('div', { class: 'q' }, title('decisions', x, 'div')), x.answer ? h('div', { class: 'a' }, h('span', { class: 'lab' }, 'Decided' + (x.date ? ' ' + day(x.date) : '')), h('p', {}, T(x.answer))) : null, more(x.notes), files(x), x.answer ? null : h('button', { type: 'button', class: 'answer', onclick: () => form('decisions', x, { date: today() }) }, 'Write what you decided'));

@@ -8,7 +8,8 @@ The page where TapDukaan is run: next steps, shops, stands and print files, stoc
 
 **Where things are**
 
-- `main` branch: the page itself. Nothing about the business is in here.
+- `main` branch: the page itself. Nothing about the business is in here, apart from the shop pages below.
+- `s/` folder: one small public page for each shop, which its tag and QR code open. They are made on the **Tap pages** page and hold only what the shop's customers should see. `s/sample-cafe` is a made-up shop.
 - `data` branch, `data/plan.json`: everything you write. When it's locked, it can't be read without the password (AES-256-GCM, with a key made from the password by PBKDF2-SHA-256, 700,000 rounds).
 - `data` branch, `data/files/`: attached files, each one locked with its own key.
 - `check.html`: checks whether a phone or computer can run the page.
