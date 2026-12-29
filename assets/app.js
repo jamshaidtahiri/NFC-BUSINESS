@@ -516,14 +516,15 @@
   });
   /* Adds a chapter and list entries to what is there. Nothing of theirs is replaced, except a sentence that still reads exactly as the file expects. */
   function addSection(j) {
-    if (!j.chapter || !Array.isArray(j.chapter.blocks)) throw new Error('not a section');
-    const has = () => S.plan.chapters.findIndex(c => c.title === j.chapter.title), swap = (x, r) => { let n = 0; for (const k in x) { if (x[k] === r.from) { x[k] = r.to; n++; } else if (x[k] && typeof x[k] === 'object') n += swap(x[k], r); } return n; };
-    if (has() >= 0) { toast('You already have “' + j.chapter.title + '”.', true); location.hash = '#/plan/' + has(); return; }
-    sheet('Add “' + j.chapter.title + '”?', close => [h('ul', { class: 'list' }, (j.adds || []).map(t => h('li', {}, t))), h('p', { class: 'hint' }, 'Everything you wrote stays as it is. You can change or delete the new parts like any others.'),
+    if (!Array.isArray(j.chapters) || !j.chapters.length || !j.chapters.every(c => c.title && Array.isArray(c.blocks))) throw new Error('not a section');
+    const find = t => S.plan.chapters.findIndex(c => c.title === t), first = j.chapters[0].title, todo = j.chapters.filter(c => find(c.title) < 0);
+    const swap = (x, r) => { for (const k in x) { if (x[k] === r.from) x[k] = r.to; else if (x[k] && typeof x[k] === 'object') swap(x[k], r); } };
+    if (!todo.length) { toast('You already have “' + first + '”.', true); location.hash = '#/plan/' + find(first); return; }
+    sheet(j.title || 'Add “' + first + '”?', close => [h('ul', { class: 'list' }, (j.adds || []).map(t => h('li', {}, t))), h('p', { class: 'hint' }, 'Everything else you wrote stays as it is. You can change or delete the new parts like any others.'),
       h('div', { class: 'row end' }, h('button', { type: 'button', class: 'go', onclick() { close();
-        quick(() => { const at = S.plan.chapters.findIndex(c => c.title === j.after); (j.swap || []).forEach(r => swap(S.plan.chapters, r)); S.plan.chapters.splice(at < 0 ? S.plan.chapters.length : at + 1, 0, j.chapter);
-          for (const id in j.hub || {}) if (Array.isArray(S.plan.hub[id])) j.hub[id].forEach(x => { if (!S.plan.hub[id].some(y => y.id === x.id)) S.plan.hub[id].push(x); }); });
-        location.hash = '#/plan/' + has(); if (!S.token) toast('Added. Press Save to keep it.', true); } }, 'Add it'))]);
+        quick(() => { const at = find(j.after), P = S.plan; (j.swap || []).forEach(r => swap(P.chapters, r)); P.chapters.splice(at < 0 ? P.chapters.length : at + 1, 0, ...todo);
+          for (const id in j.hub || {}) if (Array.isArray(P.hub[id])) j.hub[id].forEach(x => { if (!P.hub[id].some(y => y.id === x.id)) P.hub[id].push(x); }); });
+        location.hash = '#/plan/' + find(first); if (!S.token) toast('Added. Press Save to keep it.', true); } }, 'Add it'))]);
   }
   /* Puts a shop's page online, or takes it down when there are no files. */
   async function publish(slug, files, then) {

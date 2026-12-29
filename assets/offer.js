@@ -117,7 +117,7 @@
       e.preventDefault(); if (!name.value.trim()) { bad.textContent = 'Write your name.'; name.focus(); return; } if (!phone(tel.value)) { bad.textContent = 'Check the mobile number. It starts with 03 and has 11 digits.'; tel.focus(); return; }
       go.disabled = true; try { const r = await api.join({ name: name.value, phone: tel.value, day: Number(d.value) || null, month: Number(m.value) || null, messages: msg.checked }); if (r.state === 'wrong') { bad.textContent = 'Check the name and the mobile number.'; go.disabled = false; } else step(r); } catch (x) { bad.textContent = why(x); go.disabled = false; }
     } }, h('label', {}, 'Your name', name), h('label', {}, 'Mobile number', tel), h('fieldset', { class: 'pair' }, h('legend', {}, 'Birthday ', h('small', {}, 'if you like')), d, m), h('label', { class: 'tick' }, msg, h('span', {}, 'Send me offers on WhatsApp')), bad, go,
-      h('p', { class: 'fine' }, set.name + ' uses this only to give one discount to each person. Ask the staff to delete it at any time. The discount has nothing to do with leaving a review.')), back());
+      h('p', { class: 'fine' }, set.name + ' uses this to run the offer, and for messages only if you tick the box. Ask the staff to delete it at any time. You don’t have to leave a review.')), back());
   }
 
   /* ---------- The staff page ---------- */

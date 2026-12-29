@@ -25,7 +25,7 @@
         sample || go.review ? el(doc, 'a', { class: 'big', href: to('review'), rel: sample ? null : 'noopener' }, icon(doc, 'review'), el(doc, 'b', {}, 'Review us on Google'), el(doc, 'span', {}, 'Tell others how it was')) : null,
         x.deal ? el(doc, 'a', { class: 'deal', href: 'offer/' }, el(doc, 'b', {}, '%'), el(doc, 'span', {}, 'Discount', el(doc, 'small', {}, 'Tap for your code'))) : null,
         small.length ? el(doc, 'nav', { class: 'more', 'aria-label': 'More from ' + (x.name || 'us') }, small.map(k => el(doc, 'a', { href: to(k), rel: sample ? null : 'noopener' }, icon(doc, k), name[k]))) : null,
-        sample ? el(doc, 'p', { class: 'sample' }, 'This is a sample. The shop is made up, and the buttons only show what they would do.') : null),
+        sample ? el(doc, 'p', { class: 'sample' }, 'This is a sample. The shop is made up, and nothing you do here is real.') : null),
       sample ? Object.keys(told).map(k => el(doc, 'section', { class: 'told', id: inside ? null : k }, el(doc, 'div', {}, el(doc, 'b', {}, told[k][0]), el(doc, 'p', {}, told[k][1]), el(doc, 'a', { href: '#top' }, 'Back')))) : null);
     if (x.deal && !inside) for (const k in x.deal) m.setAttribute('data-' + k, x.deal[k]);
     m.style.setProperty('--c', COLORS[x.color] || COLORS.Green); return m;
