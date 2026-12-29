@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const TD = window.TD, app = document.getElementById('app');
-  const where = TD.whereAmI(location);
+  const where = /[?&]preview\b/.test(location.search) ? null : TD.whereAmI(location); /* ?preview: try things with a file, away from what is saved */
   const NS = 'tapdukaan:' + (where ? where.owner + '/' + where.repo : 'preview') + ':';
   const S = { plan: null, key: null, sha: null, saved: null, editing: false, dirty: false, undo: [], token: null, saving: false, unsaved: false, again: false, busy: '', checked: 0 };
   const git = where ? TD.GitHub(where, () => S.token) : null;
