@@ -1,8 +1,8 @@
-/* The parts with no screen: text format, lock, and saving to GitHub. */
+/* The parts with no screen: text format, files, and saving to GitHub. */
 (function (root) {
   'use strict';
   const TD = root.TD = {};
-  const enc = new TextEncoder(), dec = new TextDecoder();
+  const enc = new TextEncoder();
 
   /* ---------- Text: **bold**, [words](https://link), line breaks ---------- */
   TD.safeUrl = function (u) {
@@ -96,34 +96,11 @@
     return Array.from(h, x => x.toString(16).padStart(2, '0')).join('');
   };
 
-  /* ---------- Lock: PBKDF2 (SHA-256) makes the key, AES-256-GCM locks the plan ---------- */
-  TD.ITERATIONS = 700000;
-  TD.makeKey = async function (password, saltB64, iterations) {
-    const salt = saltB64 ? TD.unb64(saltB64) : crypto.getRandomValues(new Uint8Array(16));
-    const it = iterations || TD.ITERATIONS;
-    const base = await crypto.subtle.importKey('raw', enc.encode(password.normalize('NFKC')), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, base,
-      { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-    return { key, salt: TD.b64(salt), iterations: it };
-  };
-  TD.seal = async function (k, value) {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k.key, enc.encode(JSON.stringify(value)));
-    return { iv: TD.b64(iv), data: TD.b64(data) };
-  };
-  TD.unseal = async function (k, box) {
-    const out = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: TD.unb64(box.iv) }, k.key, TD.unb64(box.data));
-    return JSON.parse(dec.decode(out));
-  };
   /* What is written to data/plan.json */
-  TD.pack = async function (plan, k) {
-    if (!k) return JSON.stringify({ format: 'open', plan }, null, 1) + '\n';
-    const box = await TD.seal(k, plan);
-    return JSON.stringify({ format: 'locked', version: 1, kdf: { name: 'PBKDF2', hash: 'SHA-256', iterations: k.iterations, salt: k.salt }, cipher: 'AES-256-GCM', iv: box.iv, data: box.data }, null, 1) + '\n';
-  };
+  TD.pack = plan => JSON.stringify({ format: 'open', plan }, null, 1) + '\n';
   TD.isPlan = p => !!(p && p.app === 'tapdukaan-plan' && p.hero && Array.isArray(p.intro) && Array.isArray(p.chapters));
 
-  /* ---------- Attached files: each one has its own key, kept inside the locked plan ---------- */
+  /* ---------- Attached files: each one has its own key, kept in the plan ---------- */
   TD.sealFile = async function (bytes) {
     const raw = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
     const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);

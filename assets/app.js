@@ -4,7 +4,7 @@
   const TD = window.TD, app = document.getElementById('app');
   const where = /[?&]preview\b/.test(location.search) ? null : TD.whereAmI(location); /* ?preview: try things with a file, away from what is saved */
   const NS = 'tapdukaan:' + (where ? where.owner + '/' + where.repo : 'preview') + ':';
-  const S = { plan: null, key: null, sha: null, saved: null, editing: false, dirty: false, undo: [], token: null, saving: false, unsaved: false, again: false, open: false, busy: '', checked: 0 };
+  const S = { plan: null, sha: null, saved: null, editing: false, dirty: false, undo: [], token: null, saving: false, unsaved: false, again: false, busy: '', checked: 0 };
   const git = where ? TD.GitHub(where, () => S.token) : null;
 
   /* ---------- Small helpers ---------- */
@@ -26,7 +26,7 @@
     set(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     del(k) { try { localStorage.removeItem(NS + k); } catch (e) { /* storage is off */ } }
   };
-  /* Files waiting for the next save. They are locked before they get here. */
+  /* Files waiting for the next save.  */
   const wait = {
     map: new Map(),
     db(mode, fn) {
@@ -90,9 +90,7 @@
   }
   async function keepDraft() {
     if (!S.dirty) return;
-    const both = { mine: S.plan, base: JSON.parse(S.saved) };
-    const plan = S.key ? { locked: await TD.seal(S.key, both), kdf: { salt: S.key.salt, iterations: S.key.iterations } } : { open: both };
-    if (S.dirty) S.unsaved = !store.set('draft', Object.assign({ base: S.sha }, plan));
+    S.unsaved = !store.set('draft', { base: S.sha, open: { mine: S.plan, base: JSON.parse(S.saved) } });
   }
   function remember(snapshot) { S.undo.push(snapshot || JSON.stringify(S.plan)); if (S.undo.length > 60) S.undo.shift(); }
   function change(fn, focus) {
@@ -340,7 +338,7 @@
     const links = close => [
       h('div', { class: 'main-nav' }, hub.order.concat('plan').map(id => { const c = id === 'plan' ? 0 : hub.count(id); return h('a', { href: '#/' + id, class: id === page ? 'on' : null, 'aria-current': id === page ? 'page' : null, onclick: close || null }, h('span', {}, id === 'plan' ? 'Business plan' : hub.pages[id].title), c ? h('span', { class: 'count' }, c) : null); })),
       page === 'plan' ? h('div', { class: 'chapters' }, P.chapters.map((c, i) => h('a', { href: '#/plan/' + i, 'data-ch': i, onclick: () => { if (close) close(); if (at.n === String(i)) toChapter(i); } }, h('span', { class: 'n' }, numbers[i] || '·'), h('span', {}, c.title.replace(/\*\*/g, '') || 'New chapter')))) : null];
-    const tools = () => h('div', { class: 'tools' }, h('button', { type: 'button', onclick: settings }, 'Settings'), S.key ? h('button', { type: 'button', onclick: lockNow }, 'Lock') : null);
+    const tools = () => h('div', { class: 'tools' }, h('button', { type: 'button', onclick: settings }, 'Settings'));
     app.replaceChildren(
       h('aside', { class: 'side' }, h('a', { href: '#/home', class: 'home' }, logo(true)), h('nav', { 'aria-label': 'Pages' }, links()), tools()),
       h('div', { class: 'topbar' }, h('a', { href: '#/home', class: 'home' }, logo(true)), h('button', { type: 'button', onclick: () => sheet('Menu', close => [h('nav', { class: 'sheetnav', 'aria-label': 'Pages' }, links(close)), tools()]) }, 'Menu')),
@@ -400,29 +398,24 @@
 
   /* ---------- Saving ---------- */
   function forget() { store.del('token'); S.token = null; }
-  /* What is on GitHub now, opened with the password in use. */
-  async function decode(text) {
+  /* What is on GitHub now. A tab left open from before Dec 30, 2026 may still save it locked with a password. */
+  function decode(text) {
     const j = JSON.parse(text);
-    if (j.format === 'open') {
-      if (S.key && !S.open) { S.key = null; store.del('token'); S.open = true; } /* opened to everyone on another device: don't lock it again from here */
-      return hub.tidy(j.plan);
-    }
-    if (j.format === 'locked' && S.key && j.kdf.salt === S.key.salt) return hub.tidy(await TD.unseal(S.key, j));
-    throw Object.assign(new Error('locked another way'), { code: 'relock' });
+    if (j.format === 'open') return hub.tidy(j.plan);
+    throw Object.assign(new Error('saved in the old locked way'), { code: 'locked' });
   }
-  /* unlock: { keep } saves it without the lock. The password stays in use here until that save has gone through. */
-  async function saveNow(force, unlock) {
+  async function saveNow(force) {
     if (S.saving) { S.again = true; return; }
     if (!where) { download('tapdukaan-hub.json', JSON.stringify(S.plan, null, 1)); toast('Downloaded your file.'); return; }
-    if (!S.token) { connect(() => saveNow(force, unlock), null, unlock); return; }
+    if (!S.token) { connect(() => saveNow(force)); return; }
     if (S.editing && document.activeElement && document.activeElement.blur) document.activeElement.blur();
     S.saving = true; S.busy = ''; S.again = false; bar();
     try {
       let now = null, joined = false;
       try { now = await git.read(); } catch (e) { if (e.code !== 404) throw e; }
       if (!force && now && S.sha && now.sha !== S.sha) {
-        try { const theirs = await decode(now.text); S.plan = TD.merge(JSON.parse(S.saved), S.plan, theirs); S.saved = JSON.stringify(theirs); S.sha = now.sha; joined = true; draw(); }
-        catch (e) { if (!['clash', 'relock'].includes(e.code)) throw e; S.saving = false; keepDraft(); bar(); clash(e.code, unlock); return; }
+        try { const theirs = decode(now.text); S.plan = TD.merge(JSON.parse(S.saved), S.plan, theirs); S.saved = JSON.stringify(theirs); S.sha = now.sha; joined = true; draw(); }
+        catch (e) { if (!['clash', 'locked'].includes(e.code)) throw e; S.saving = false; keepDraft(); bar(); clash(e.code); return; }
       }
       const files = (await wait.ids()).filter(id => S.plan.files[id]);
       for (let i = 0; i < files.length; i++) {
@@ -432,19 +425,17 @@
       }
       S.busy = ''; bar();
       const sent = JSON.stringify(S.plan), out = JSON.parse(sent); out.changed = new Date().toISOString();
-      const file = await TD.pack(out, unlock ? null : S.key);
+      const file = await TD.pack(out);
       await git.write(file, now && now.sha);
-      if (unlock) { S.key = null; if (unlock.keep !== false && store.get('token')) store.set('token', { plain: S.token }); else store.del('token'); }
-      S.open = !S.key;
       S.sha = await TD.gitSha(file); S.saved = JSON.stringify(out);
       S.saving = false; S.dirty = JSON.stringify(S.plan) !== sent; S.plan.changed = out.changed;
       if (S.dirty) keepDraft(); else { store.del('draft'); S.undo = []; S.editing = false; }
-      draw(); if (!document.querySelector('#toast.act')) toast(unlock ? 'Done. Anyone can open the page now, with no password.' : joined ? 'Saved, together with changes from another device.' : 'Saved.');
+      draw(); if (!document.querySelector('#toast.act')) toast(joined ? 'Saved, together with changes from another device.' : 'Saved.');
       if (S.dirty && S.again) saveNow();
       return true;
     } catch (e) {
       S.saving = false; keepDraft(); bar();
-      if ([401, 403, 404].includes(e.code)) { forget(); connect(() => saveNow(force, unlock), TD.why(e), unlock); } else toast((unlock ? 'The page is still locked. ' : '') + TD.why(e), true);
+      if ([401, 403, 404].includes(e.code)) { forget(); connect(() => saveNow(force), TD.why(e)); } else toast(TD.why(e), true);
     }
   }
   /* Bring in what the other person saved, when this page comes back into view. */
@@ -454,38 +445,38 @@
     S.checked = Date.now();
     try {
       const now = await git.read(); if (now.sha === S.sha) return;
-      const p = await decode(now.text); if (busy()) return;
+      const p = decode(now.text); if (busy()) return;
       S.plan = p; S.sha = now.sha; S.saved = JSON.stringify(p); draw(); toast('Updated with the latest changes.');
-    } catch (e) { /* offline, or locked with a new password: saving will say so */ }
+    } catch (e) { /* offline: saving will say so */ }
   }
-  function clash(why, unlock) {
-    sheet(why === 'relock' ? S.key ? 'The password was changed on another device' : 'The page was locked on another device' : 'You both changed the same words', close => [
-      h('p', {}, why === 'relock' ? 'Download your copy first, then open the newer one with its password.' : 'Another phone or computer saved different words in the same place after you opened this page. Which do you want to keep?'),
+  function clash(why) {
+    sheet(why === 'locked' ? 'An old tab saved it with a password' : 'You both changed the same words', close => [
+      h('p', {}, why === 'locked' ? 'A tab that was open from before saved this page in the old locked way. Close that tab, then save yours over it.' : 'Another phone or computer saved different words in the same place after you opened this page. Which do you want to keep?'),
       h('div', { class: 'menu' },
-        why === 'relock' ? '' : h('button', { type: 'button', onclick() { close(); saveNow(true, unlock); } }, 'Keep mine, and save over the newer one'),
+        h('button', { type: 'button', onclick() { close(); saveNow(true); } }, 'Keep mine, and save over the newer one'),
         h('button', { type: 'button', onclick() { download('my-tapdukaan-hub.json', JSON.stringify(S.plan, null, 1)); } }, 'Download mine first, to be safe'),
-        h('button', { type: 'button', class: 'danger', onclick() { close(); store.del('draft'); S.dirty = false; location.reload(); } }, 'Open the newer one and drop mine')),
-      h('p', { class: 'hint' }, 'Whichever you replace stays under Settings, Earlier versions.')]);
+        why === 'locked' ? '' : h('button', { type: 'button', class: 'danger', onclick() { close(); store.del('draft'); S.dirty = false; location.reload(); } }, 'Open the newer one and drop mine')),
+      why === 'locked' ? '' : h('p', { class: 'hint' }, 'Whichever you replace stays under Settings, Earlier versions.')]);
   }
   /* The saving key is typed by the owner, and only ever sent to api.github.com. */
-  function connect(then, problem, unlock) {
-    const lock = unlock ? null : S.key;
+  function connect(then, problem) {
+    const old = (store.get('token') || {}).box; /* a key kept from when there was a password can't be read any more */
     const url = 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent(('Save ' + where.repo).slice(0, 40)) + '&description=' + encodeURIComponent('Lets the business page save changes') + '&target_name=' + encodeURIComponent(where.owner) + '&expires_in=366&contents=write';
     sheet('Turn on saving', close => {
       const key = passwordField('Saving key', 'gh-key', 'off'); key.input.placeholder = 'github_pat_…';
-      const keep = h('input', { type: 'checkbox', checked: !!lock });
-      return h('form', { onsubmit: async e => { e.preventDefault(); const t = key.input.value.trim(); if (!t) return;
+      const keep = h('input', { type: 'checkbox', checked: true });
+      return h('form', { onsubmit: e => { e.preventDefault(); const t = key.input.value.trim(); if (!t) return;
         S.token = t;
-        if (keep.checked) store.set('token', lock ? { box: await TD.seal(lock, t) } : { plain: t }); else store.del('token');
+        if (keep.checked) store.set('token', { plain: t }); else store.del('token');
         close(); then(); } },
-        problem ? h('p', { class: 'problem' }, problem) : h('p', {}, 'You do this once on each device. It shows GitHub that this device may save.'),
+        problem ? h('p', { class: 'problem' }, problem) : h('p', {}, (old ? 'The saving key on this device was locked with the old password, so it needs a new one, once. ' : 'You do this once on each device. ') + 'It shows GitHub that you may save. Without a key, people can only read.'),
         h('ol', { class: 'list' }, h('li', {}, h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, 'Open GitHub’s key page'), '. Most of it is filled in.'),
           h('li', {}, 'Choose ', h('strong', {}, 'Only select repositories'), ', then ', h('strong', {}, where.repo), '.'),
           h('li', {}, 'Press ', h('strong', {}, 'Generate token'), ', copy it and paste it here.')),
-        key.el, h('label', { class: 'tick' }, keep, h('span', {}, lock ? 'Remember it on this device, locked with your password' : 'Remember it on this device. Leave this off on a shared phone or computer')),
+        key.el, h('label', { class: 'tick' }, keep, h('span', {}, 'Remember it on this device, so you paste it only once. Untick this on a phone or computer that others use')),
         h('button', { class: 'go' }, 'Save my changes'),
         h('details', {}, h('summary', {}, 'Save without a key'), h('p', {}, 'Download the file, then add it on GitHub’s upload page. It has to be named plan.json. Attached files can’t go this way; they wait here until you save with a key.'),
-          h('div', { class: 'row' }, h('button', { type: 'button', onclick: async () => { const out = copy(S.plan); out.changed = new Date().toISOString(); download('plan.json', await TD.pack(out, lock)); } }, 'Download plan.json'),
+          h('div', { class: 'row' }, h('button', { type: 'button', onclick: async () => { const out = copy(S.plan); out.changed = new Date().toISOString(); download('plan.json', await TD.pack(out)); } }, 'Download plan.json'),
             h('a', { class: 'btn', href: 'https://github.com/' + where.owner + '/' + where.repo + '/upload/' + TD.BRANCH + '/data', target: '_blank', rel: 'noopener noreferrer' }, 'Open upload page'))));
     });
   }
@@ -503,44 +494,17 @@
           act('Add a new section from a file', openAny),
           act('Open a backup file', openAny),
           where && S.sha ? act('Earlier versions', versions) : null,
-          where && S.key ? act('Open to everyone', openToAll) : null,
-          where ? act(S.key ? 'Change the password' : 'Lock it with a password', newPassword) : null,
           where && store.get('token') ? act('Forget the saving key on this device', () => { forget(); toast('The saving key is gone from this device.'); }) : null),
         S.plan.changed ? h('p', { class: 'hint' }, 'Last saved ' + new Date(S.plan.changed).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })) : null];
-    });
-  }
-  /* Takes the lock off. What is saved now, with any unsaved changes, is saved again in readable form. */
-  function openToAll() {
-    const n = (k, one, many) => { const c = k === 'files' ? Object.keys(S.plan.files).length : S.plan.hub[k].length; return c ? c + ' ' + (c === 1 ? one : many) : null; };
-    const has = [n('shops', 'shop', 'shops'), n('money', 'money entry', 'money entries'), n('invoices', 'invoice', 'invoices'), n('notes', 'note', 'notes'), n('files', 'attached file', 'attached files')].filter(Boolean);
-    sheet('Open to everyone?', close => {
-      const keep = h('input', { type: 'checkbox', checked: true }), kept = !!store.get('token');
-      return h('form', { onsubmit: e => { e.preventDefault(); if (S.saving) { toast('It is still saving. Try again in a moment.'); return; } close(); saveNow(false, { keep: kept ? keep.checked : undefined }); } },
-        h('p', {}, h('strong', {}, 'Anyone on the internet can then read everything on this site, with no password:'), ' the whole plan with its costs and prices, shops with their phone numbers and notes, money, invoices and attached files.'),
-        has.length ? h('p', {}, 'Right now that includes ' + (has.length > 1 ? has.slice(0, -1).join(', ') + ' and ' + has[has.length - 1] : has[0]) + '.') : null,
-        h('ul', { class: 'list' },
-          h('li', {}, 'You can lock it again later, but copies may stay with other people, and in GitHub’s public history.'),
-          h('li', {}, 'Others can only read. Saving still needs your saving key, and the key is never put in the page or the saved file.')),
-        kept ? h('label', { class: 'tick' }, keep, h('span', {}, 'Keep the saving key on this device. The password no longer protects it here, so anyone using this browser could change the page. Without this, you paste a key again to save.')) : null,
-        h('div', { class: 'row end' }, h('button', { type: 'button', onclick: close }, 'Cancel'), h('button', { class: 'go' }, 'Open it to everyone')));
-    });
-  }
-  /* Something locked with an earlier password, on a page that is open now or has a new one. */
-  function askPassword(title, words, box, kdf, then) {
-    sheet(title, close => {
-      const pw = passwordField('Password', 'password', 'current-password'), go = h('button', { class: 'go' }, 'Open'), bad = h('p', { class: 'problem', role: 'alert' });
-      return h('form', { onsubmit: async e => { e.preventDefault(); go.disabled = true; bad.textContent = ''; let v;
-        try { v = await TD.unseal(await TD.makeKey(pw.input.value, kdf.salt, kdf.iterations), box); } catch (x) { bad.textContent = 'That password doesn’t open it. Check capitals and spaces, and try again.'; go.disabled = false; return; }
-        close(); then(v); } }, h('p', {}, words), pw.el, bad, go);
     });
   }
   function share() {
     sheet('Add another person or device', close => [
       h('ol', { class: 'list' },
         h('li', {}, 'On their phone or computer, open ', h('strong', {}, location.origin + location.pathname), '.'),
-        S.key ? h('li', {}, 'Tell them the password in person. They can read everything now.') : null,
+        h('li', {}, 'They can read everything now, like anyone who has the address.'),
         h('li', {}, 'So that they can also change things, change something small there and press Save. The page then asks for a saving key. Make a separate key for that device with your own GitHub account, and paste it in there yourself.')),
-      h('p', { class: 'hint' }, 'They don’t need a GitHub account. Don’t send the password or a key by chat or email. To stop a device from saving, delete its key on GitHub, under Settings, Developer settings.'),
+      h('p', { class: 'hint' }, 'They don’t need a GitHub account. Don’t send a key by chat or email. To stop a device from saving, delete its key on GitHub, under Settings, Developer settings.'),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'go', onclick: close }, 'Got it'))]);
   }
   const openAny = () => pickFile('', async f => {
@@ -568,28 +532,12 @@
     catch (e) { if ([401, 403, 404].includes(e.code)) { forget(); connect(() => publish(slug, files, then), TD.why(e)); } else toast(e.code === 'offline' ? 'No connection to GitHub. Nothing was sent. Try again when you are online.' : 'It didn’t go through. Try again in a minute.', true); }
   }
   const address = path => new URL(path, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
-  /* Reads a backup or the first file. Files packed inside it are locked and wait for the next save. */
+  /* Reads a backup or the first file. Files packed inside it wait for the next save. */
   async function readPlan(t) {
     const p = JSON.parse(t), q = p && p.format === 'open' ? p.plan : p; if (!TD.isPlan(q)) throw new Error('not a plan');
     hub.tidy(q);
     for (const id in q.attachments || {}) { const f = await TD.sealFile(TD.unb64(q.attachments[id])); q.files[id].key = f.key; await wait.put(id, f.blob); }
     delete q.attachments; return q;
-  }
-  function passwordPair() {
-    const a = passwordField('Password', 'new-password', 'new-password'), b = passwordField('The same password again', 'new-password-2', 'new-password');
-    return { els: [a.el, b.el, h('p', { class: 'hint' }, 'Use at least 14 characters; four or five unrelated words work well. Anyone can download the locked file and keep guessing, so make it hard to guess. Nobody can reset it for you, so save it somewhere safe.')],
-      read() { const p = a.input.value; if (p.length < 14) { toast('Make the password at least 14 characters.'); return null; } if (new Set(p).size < 6) { toast('That password is too easy to guess.'); return null; } if (p !== b.input.value) { toast('The two passwords are not the same.'); return null; } return p; } };
-  }
-  function newPassword() {
-    const was = !!S.key;
-    sheet(was ? 'Change the password' : 'Lock the plan', close => {
-      const pw = passwordPair();
-      return h('form', { onsubmit: async e => { e.preventDefault(); const p = pw.read(); if (!p) return;
-        const t = S.token, kept = store.get('token'); S.key = await TD.makeKey(p); S.open = true; /* this password counts, even if the saved file is open */
-        if (t && kept) store.set('token', { box: await TD.seal(S.key, t) }); else store.del('token');
-        close(); touched(); draw(); saveNow(); } },
-        pw.els, h('p', { class: 'hint' }, was ? 'Earlier versions on GitHub still open with the old password.' : 'Earlier versions on GitHub stay readable by anyone. To hide those too, start again in a new repository.'), h('button', { class: 'go' }, was ? 'Change it and save' : 'Lock it and save'));
-    });
   }
   async function versions() {
     let list; try { list = await git.versions(); } catch (e) { toast(TD.why(e), true); return; }
@@ -597,48 +545,30 @@
       try {
         const j = JSON.parse((await git.read(v.id)).text); let p;
         if (j.format === 'open') p = hub.tidy(j.plan);
-        else if (j.format === 'locked' && S.key && j.kdf.salt === S.key.salt) p = hub.tidy(await TD.unseal(S.key, j));
-        const show = p => { change(() => { S.plan = p; }); toast('This is the earlier version. Press Save to bring it back, or Discard.', true); };
-        if (!p && j.format === 'locked') { close(); askPassword('That version is locked', 'Type the password you used at that time.', j, j.kdf, q => show(hub.tidy(q))); return; }
-        if (!p) { toast('There was no plan yet at that time.'); return; }
-        close(); show(p);
+        else { toast(j.format === 'locked' ? 'That one is from when the page had a password. It can’t be opened here.' : 'There was no plan yet at that time.', true); return; }
+        close(); change(() => { S.plan = p; }); toast('This is the earlier version. Press Save to bring it back, or Discard.', true);
       } catch (e) { toast('That version did not open.'); }
     } }, new Date(v.when).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })))));
   }
 
   /* ---------- Opening ---------- */
-  function lockNow() { const go = () => { S.dirty = false; location.reload(); }; if (S.dirty) keepDraft().then(go); else go(); }
   function door(kids) { brand(S.plan ? S.plan.brand : 3); app.replaceChildren(h('div', { class: 'door' }, h('div', { class: 'awning', 'aria-hidden': 'true' }), h('div', { class: 'door-in' }, logo(true, 3), kids))); }
-  async function begin(plan, sha, fresh) {
-    S.plan = hub.tidy(plan); S.sha = sha; S.saved = JSON.stringify(plan); S.checked = Date.now(); S.open = !S.key; if (fresh) S.dirty = true;
+  function begin(plan, sha, fresh) {
+    S.plan = hub.tidy(plan); S.sha = sha; S.saved = JSON.stringify(plan); S.checked = Date.now(); if (fresh) S.dirty = true;
     const t = store.get('token');
-    if (t) { try { S.token = t.plain || (t.box && S.key ? await TD.unseal(S.key, t.box) : null); } catch (e) { store.del('token'); } }
-    const d = store.get('draft'); let mine = null;
-    if (d) { try { mine = d.open && !S.key ? d.open : d.locked && S.key ? await TD.unseal(S.key, d.locked) : null; } catch (e) { mine = null; } }
+    if (t && t.plain) S.token = t.plain;
+    const d = store.get('draft'), mine = d && d.open;
     if (mine && TD.isPlan(mine.mine) && JSON.stringify(mine.mine) !== S.saved) { S.plan = hub.tidy(mine.mine); if (!fresh) S.saved = JSON.stringify(mine.base); S.sha = d.base; S.dirty = true; toast('Your unsaved changes are back.', true); }
     draw();
-    if (d && d.locked && d.kdf && !S.key) askPassword('You have unsaved changes on this device', 'They are from when this page was locked. Type the password you used then to bring them back, or close this and leave them.', d.locked, d.kdf, q => {
-      if (!TD.isPlan(q.mine)) return; S.plan = hub.tidy(q.mine); S.saved = JSON.stringify(q.base); S.sha = d.base; S.dirty = true; keepDraft(); draw(); toast('Your unsaved changes are back. Press Save to keep them.', true); });
-  }
-  function unlock(file, sha, fresh) {
-    const pw = passwordField('Password', 'password', 'current-password'), go = h('button', { class: 'go' }, 'Open'), bad = h('p', { class: 'problem', role: 'alert' });
-    door(h('form', { onsubmit: async e => { e.preventDefault(); go.disabled = true; go.textContent = 'Opening…'; bad.textContent = '';
-      try { const k = await TD.makeKey(pw.input.value, file.kdf.salt, file.kdf.iterations), q = await TD.unseal(k, file), p = q.mine || q; S.key = k; await begin(p, sha, fresh); }
-      catch (x) { if (S.key) throw x; bad.textContent = 'That password doesn’t open it. Check capitals and spaces, and try again.'; go.disabled = false; go.textContent = 'Open'; pw.input.select(); } } },
-      h('h1', {}, fresh ? 'Carry on setting up' : 'This page is locked'), pw.el, bad, go));
-    pw.input.focus();
+    if (d && !d.open) store.del('draft'); /* left from when the page had a password; the owner asked for a fresh start */
   }
   function setup(sha) {
-    let plan = null; const name = h('span', { class: 'hint' }, 'No file chosen yet'), pw = passwordPair();
-    const lock = h('input', { type: 'radio', name: 'who', checked: true }), open = h('input', { type: 'radio', name: 'who' });
-    const pws = h('div', {}, pw.els); const flip = () => { pws.hidden = open.checked; };
-    lock.addEventListener('change', flip); open.addEventListener('change', flip);
-    door(h('form', { novalidate: true, onsubmit: async e => { e.preventDefault(); if (!plan) { toast('Choose your file first.'); return; }
-      let key = null; if (lock.checked) { const p = pw.read(); if (!p) return; key = await TD.makeKey(p); }
-      S.key = key; S.plan = plan; S.sha = sha; S.saved = JSON.stringify(plan); S.dirty = true; keepDraft(); draw(); if (where) connect(() => saveNow()); } },
+    let plan = null; const name = h('span', { class: 'hint' }, 'No file chosen yet');
+    door(h('form', { novalidate: true, onsubmit: e => { e.preventDefault(); if (!plan) { toast('Choose your file first.'); return; }
+      S.plan = plan; S.sha = sha; S.saved = JSON.stringify(plan); S.dirty = true; keepDraft(); draw(); if (where) connect(() => saveNow()); } },
       h('h1', {}, 'Set up your business page'),
-      h('h2', {}, '1. Choose tapdukaan-hub.json'), h('p', {}, h('button', { type: 'button', onclick: () => pickFile('', async f => { try { plan = await readPlan(await f.text()); name.textContent = 'Ready: ' + f.name; } catch (x) { plan = null; name.textContent = 'That is not a TapDukaan file. Look for tapdukaan-hub.json.'; } }) }, 'Choose file'), ' ', name),
-      h('h2', {}, '2. Who can read it?'), h('label', { class: 'tick' }, lock, h('span', {}, 'Only people with the password')), h('label', { class: 'tick' }, open, h('span', {}, 'Anyone at all, costs and shop contacts included')), pws,
+      h('h2', {}, 'Choose tapdukaan-hub.json'), h('p', {}, h('button', { type: 'button', onclick: () => pickFile('', async f => { try { plan = await readPlan(await f.text()); name.textContent = 'Ready: ' + f.name; } catch (x) { plan = null; name.textContent = 'That is not a TapDukaan file. Look for tapdukaan-hub.json.'; } }) }, 'Choose file'), ' ', name),
+      h('p', { class: 'hint' }, 'Anyone who has the address can read everything on the page, costs and shop contacts included.'),
       h('button', { class: 'go' }, 'Set up')));
   }
   async function start() {
@@ -646,10 +576,12 @@
     if (git) { try { got = await git.read(); } catch (e) { /* offline */ } } else got = { text: '{"format":"empty"}', sha: null };
     if (!got) { door([h('h1', {}, 'It didn’t load'), h('p', {}, 'Check your connection, then try again.'), h('button', { type: 'button', class: 'go', onclick: () => location.reload() }, 'Try again')]); return; }
     let f; try { f = JSON.parse(got.text); } catch (e) { door([h('h1', {}, 'The saved file has a mistake in it'), h('p', {}, 'data/plan.json in the “data” branch was changed by hand and no longer reads correctly. On GitHub, open its History and bring back the last good one.')]); return; }
-    if (f.format === 'locked') unlock(f, got.sha); else if (f.format === 'open' && TD.isPlan(f.plan)) begin(f.plan, got.sha); else {
+    if (f.format === 'locked' && git) try { /* saved by a tab from before: show the last open version, and let Save put it back */
+      for (const v of await git.versions()) { const j = JSON.parse((await git.read(v.id)).text); if (j.format === 'open' && TD.isPlan(j.plan)) { begin(j.plan, got.sha, true); toast('An old tab saved this page with a password. This is the last open version. Close the old tab, then press Save here.', true); return; } }
+    } catch (e) { /* no older version to show */ }
+    if (f.format === 'locked') door([h('h1', {}, 'An old tab saved this page with a password'), h('p', {}, 'Nothing is lost. Close every tab of this page that was open from before, on every phone and computer, then ask Claude to put the last open version back.')]); else if (f.format === 'open' && TD.isPlan(f.plan)) begin(f.plan, got.sha); else {
       const d = store.get('draft');
-      if (d && d.locked && d.kdf) unlock(Object.assign({ kdf: d.kdf }, d.locked), got.sha, true);
-      else if (d && d.open && TD.isPlan(d.open.mine)) begin(d.open.mine, got.sha, true);
+      if (d && d.open && TD.isPlan(d.open.mine)) begin(d.open.mine, got.sha, true);
       else setup(got.sha);
     }
   }
