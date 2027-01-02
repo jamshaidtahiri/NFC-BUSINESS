@@ -4,7 +4,7 @@
   const A = root.APP, K = A.kit, C = A.calc, { h, icon, num, rs } = A, db = () => A.db, today = () => A.today(), shop = id => db().get(id) || { name: 'Shop removed' };
   const TABS = [['#/money', 'Overview'], ['#/payments', 'Received'], ['#/purchases', 'Bought'], ['#/budget', 'Budget'], ['#/costs', 'Cost per stand'], ['#/stock', 'Stock']], tabs = at => K.tabs(TABS, at);
   const GROUPS = ['Stands', 'Stickers and printing', 'NFC tags', 'Samples', 'Packing', 'Travel', 'Ads', 'Web address and hosting', 'WhatsApp messages', 'Tools', 'Other'];
-  const table = (head, rows, cls) => h('div', { class: 'tablebox' }, h('table', { class: cls || null }, h('thead', {}, h('tr', {}, head.map(x => h('th', { class: x[1] ? 'n' : null }, x[0])))), h('tbody', {}, rows)));
+  const table = (head, rows, cls) => K.cards(h('div', { class: 'tablebox' }, h('table', { class: cls || null }, h('thead', {}, h('tr', {}, head.map(x => h('th', { class: x[1] ? 'n' : null }, x[0])))), h('tbody', {}, rows))));
   const csv = (name, head, rows) => K.download(name + '-' + today() + '.csv', '\ufeff' + [head].concat(rows).map(r => r.map(x => { x = x == null ? '' : typeof x === 'number' ? String(x) : /^[=+\-@\t\r]/.test(String(x)) ? "'" + x : String(x); return '"' + x.replace(/"/g, '""') + '"'; }).join(',')).join('\r\n'), 'text/csv');
 
   /* ---------- Money received ---------- */

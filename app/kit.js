@@ -29,6 +29,12 @@
   K.card = (title, body, more) => h('section', { class: 'card' }, title ? h('div', { class: 'chead' }, h('h2', {}, title), more || null) : null, body);
   K.tabs = (list, at) => h('nav', { class: 'tabs' }, list.map(([to, text]) => h('a', { href: to, 'aria-current': to === at ? 'page' : null }, text)));
   /* A row that opens something: a main line, a second line and something on the right. */
+  /* On a phone a table with three or more columns shows one block per line, each number with its own name. */
+  K.cards = (box, full) => {
+    const t = box.querySelector('table'), heads = [...t.querySelectorAll('thead th')].map(x => x.textContent); if (heads.length < 3) return box;
+    t.classList.add('cards'); if (full) t.classList.add('full');
+    t.querySelectorAll('tbody tr').forEach(r => { const c = [...r.children]; if (c.length === heads.length) c.forEach((x, i) => { if (i && heads[i]) x.dataset.l = heads[i]; }); }); return box;
+  };
   K.row = (to, main, sub, right, late) => h(typeof to === 'function' ? 'button' : 'a', { class: 'line' + (late ? ' late' : ''), href: typeof to === 'string' ? to : null, type: typeof to === 'function' ? 'button' : null, onclick: typeof to === 'function' ? to : null }, h('span', { class: 'lmain' }, h('b', { dir: 'auto' }, main), sub ? h('small', {}, sub) : null), right ? h('span', { class: 'lright' }, right) : null);
 
   /* ---------- Forms ---------- */
