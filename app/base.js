@@ -94,7 +94,7 @@
     const inside = x => (!from || x.date >= from) && (!to || x.date <= to), got = sum(db.all('payment').filter(inside), p => num(p.amount)), spent = sum(db.all('purchase').filter(inside), p => num(p.amount));
     return { got, spent, profit: got - spent };
   };
-  C.months = function (db, n) { const t = A.today().slice(0, 7) + '-01', out = []; for (let i = n - 1; i >= 0; i--) { const a = A.addMonths(t, -i), z = A.addDays(A.addMonths(a, 1), -1); out.push(Object.assign({ month: a.slice(0, 7) }, C.money(db, a, z))); } return out; };
+  C.months = function (db, n) { const t = A.today().slice(0, 7) + '-01', out = []; for (let i = n - 1; i >= 0; i--) { const a = A.addMonths(t, -i), z = A.addDays(A.addMonths(a, 1), -1); out.push(Object.assign({ month: a.slice(0, 7) }, C.money(db, a, z))); } while (out.length > 3 && !out[0].got && !out[0].spent) out.shift(); return out; };
 
   /* Monthly plans */
   C.service = (db, id) => (db.set().services || []).find(s => s.id === id) || { name: 'Service' };
@@ -133,7 +133,7 @@
     db.all('sub').forEach(s => { if (C.subActive(s) && s.next && s.next <= A.addDays(t, 7) && C.subDue(db, s) > 0) add(s.next < t ? 1 : 4, name(s.shop) + ': ' + C.service(db, s.service).name + ', ' + A.rs(C.subDue(db, s)), 'Due ' + A.when(s.next), '#/plans', s.next < t); });
     db.all('invoice').forEach(v => { if (v.due && v.due < t && C.invoiceDue(db, v) > .5) add(2, v.no + ' is overdue, ' + A.rs(C.invoiceDue(db, v)), 'Was due ' + A.when(v.due), '#/invoice/' + v.id, true); });
     db.all('trial').forEach(x => { if (!x.bought && x.start && A.addDays(x.start, num(db.set().testDays) || 14) <= t) add(1, name(x.shop) + ': the test days are over', 'Count the reviews and ask for the sale', '#/test', true); });
-    db.all('stock').forEach(s => { if (num(s.low) && num(s.have) <= num(s.low)) add(5, s.name + ' is running low', num(s.have) + ' ' + (s.unit || '') + ' left', '#/stock'); });
+    db.all('stock').forEach(s => { if (num(s.low) && num(s.have) <= num(s.low)) add(5, 'Running low: ' + s.name, num(s.have) + ' ' + (s.unit || '') + ' left', '#/stock'); });
     db.all('task').forEach(x => { if (!x.done && x.due && x.due <= t) add(x.due < t ? 3 : 4, x.text, 'For ' + A.when(x.due), '#/todo', x.due < t); });
     return out.sort((a, b) => a.rank - b.rank);
   };
