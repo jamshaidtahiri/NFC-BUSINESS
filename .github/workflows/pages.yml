@@ -20,7 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # A new address for the code at each update, so no browser mixes old files with new ones
-      - run: sed -i -E 's#(assets/[a-z]+\.(js|css))"#\1?v='"${GITHUB_SHA::8}"'"#' index.html check.html
+      - run: |
+          sed -i -E 's#(assets/[a-z]+\.(js|css))"#\1?v='"${GITHUB_SHA::8}"'"#' index.html check.html
+          sed -i -E 's#"((\.\./assets/)?[a-z]+\.(js|css))"#"\1?v='"${GITHUB_SHA::8}"'"#' app/index.html
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

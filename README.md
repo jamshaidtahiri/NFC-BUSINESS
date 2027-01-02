@@ -15,6 +15,8 @@ The page where TapDukaan is run: next steps, shops, stands and print files, stoc
 - `data` branch, `data/files/`: attached files. The page opens them; the keys it needs are in `plan.json`.
 - `check.html`: checks whether a phone or computer can run the page.
 
+**The new site** is in `app/`. It opens a demo with made-up shops and prices. With a private sign-in (Supabase, set up by `app/database.sql`) it holds the real business; nothing about the business is in this repository. `app/config.js` may hold the database's address and publishable key, which are public by design. Never put a secret key there.
+
 **Good to know**
 
 - Every save stays in the history of the `data` branch, also after something is deleted on the page.
