@@ -81,9 +81,11 @@
   C.travel = db => num(db.set().travel);
   C.orderCost = function (db, o) {
     const n = num(o.counter) * C.cost(db, 'counter', o.way).total + num(o.table) * C.cost(db, 'table', o.way).total + num(o.plates) * C.cost(db, 'plate', o.way).total;
-    const own = o.id ? sum(db.all('purchase').filter(p => p.order === o.id), p => num(p.amount)) : 0; return { making: n, travel: C.travel(db), own, total: n + C.travel(db) + own };
+    const own = o.id ? sum(db.all('purchase').filter(p => p.order === o.id), p => num(p.amount)) : 0; return { making: n, travel: C.travel(db), own, total: n + C.travel(db) + own, ask: ['counter', 'table', 'plates'].reduce((a, k) => a + (num(o[k]) ? C.cost(db, k === 'plates' ? 'plate' : k, o.way).ask : 0), 0) };
   };
   C.packCost = (db, p, way) => { const n = p.each ? num(p.min) || 1 : 1; return num(p.counter) * n * C.cost(db, 'counter', way).total + num(p.table) * n * C.cost(db, 'table', way).total + C.travel(db); };
+  /* How many parts of a package still have no price. Until that is none, nobody can say what the package leaves. */
+  C.packAsk = (db, p, way) => (num(p.counter) ? C.cost(db, 'counter', way).ask : 0) + (num(p.table) ? C.cost(db, 'table', way).ask : 0);
   C.packLeft = (db, p, way) => num(p.price) * (p.each ? num(p.min) || 1 : 1) - C.packCost(db, p, way);
   /* What one order takes from stock: [thing in stock, how much]. */
   C.uses = function (db, o) { const w = C.way(db, o.way), m = new Map(); [['counter', o.counter], ['table', o.table], ['plate', o.plates]].forEach(([k, n]) => { if (num(n)) (w[k] || []).forEach(l => { const s = l.item && db.get(l.item); if (s) m.set(l.item, (m.get(l.item) || 0) + num(n) * (l.qty == null || l.qty === '' ? 1 : num(l.qty))); }); }); return [...m].map(([id, q]) => [db.get(id), Math.round(q * 1000) / 1000]); };

@@ -166,3 +166,6 @@ main#main>details.card{margin-bottom:16px}
 .looks{margin-bottom:16px}.looks video{width:100%;display:block;border-radius:12px;background:#D3D1CC}.looks .photo img{max-height:none;width:100%}
 .files small{white-space:nowrap}
 @media (max-width:759px){.onestand>.stack{display:contents}.onestand .later{order:2}.colors{grid-template-columns:repeat(auto-fill,minmax(158px,1fr))}.colorcard>*{margin-inline:13px}}
+.jobmore{display:block;margin-top:4px}.jobmore b{font-weight:600;color:var(--ink)}.extra{display:grid;gap:8px;justify-items:start;padding:12px 0}.extra .chead{width:100%}
+.parthead{font-size:19px;margin:22px 0 12px}
+.extrapics{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));width:100%}.extrapics .photo img{max-height:none;width:100%}.extra details{width:100%}.extra details img{max-height:none;width:100%}
