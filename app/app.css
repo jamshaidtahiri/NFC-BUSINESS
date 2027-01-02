@@ -164,3 +164,4 @@ dialog{border:0;padding:0;color:inherit}
 main#main>details.card{margin-bottom:16px}
 
 .looks{margin-bottom:16px}.looks video{width:100%;display:block;border-radius:12px;background:#D3D1CC}.looks .photo img{max-height:none;width:100%}
+.files small{white-space:nowrap}
