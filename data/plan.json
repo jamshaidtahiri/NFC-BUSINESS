@@ -6,7 +6,7 @@
   "brand": 3,
   "title": "TapDukaan: business and marketing plan",
   "date": "Plan written Dec 26, 2026",
-  "changed": "2026-12-29T22:33:27.539Z",
+  "changed": "2027-01-02T06:51:41.962Z",
   "hero": {
    "label": "Decision",
    "big": "One brand, three packages, starting in one area of Karachi.",
@@ -24,15 +24,14 @@
    },
    {
     "type": "text",
-    "text": "**First three things to do:**"
+    "text": "**First two things to do:**"
    },
    {
     "type": "list",
     "ordered": true,
     "items": [
      "**Make the stand lighter.** The current design uses about 195 g of plastic, which is Rs 820 in plastic alone. One wholesaler sells a finished stand for Rs 799.",
-     "**Test it in three shops.** Before the page and the ads, find out whether shop owners will pay.",
-     "**Check your job’s permission.** Settle this before you take any money."
+     "**Test it in three shops.** Before the page and the ads, find out whether shop owners will pay."
     ]
    },
    {
@@ -938,7 +937,7 @@
       "rows": [
        [
         "Dec 28 to Jan 3",
-        "Print the current stand; test on 4 phones; check the name, domain and Instagram; ask about job permission",
+        "Print the current stand; test on 4 phones; check the name, domain and Instagram",
         "20 out of 20 taps work and the QR code reads in counter light",
         "Fix the design and visit no shops yet"
        ],
@@ -998,7 +997,7 @@
         "Compare reviews from the 14 days before the pilot with the 14 days of the pilot"
        ],
        [
-        "Time for your job and studies",
+        "Not enough time for the orders",
         "High",
         "Fix your weekly hours; a limit of 10 orders a month"
        ],
@@ -1026,7 +1025,7 @@
      },
      {
       "type": "note",
-      "text": "**Legal steps:** online marketplaces and couriers have been barred from serving unregistered sellers, so you need an NTN before using Daraz or a courier. Confirm the tax rates with a tax adviser, because the pages found were not official ones. If your job is a government one, rule 16 of the 1964 Conduct Rules bars trade without permission; get the permission in writing."
+      "text": "**Legal steps:** online marketplaces and couriers have been barred from serving unregistered sellers, so you need an NTN before using Daraz or a courier. Confirm the tax rates with a tax adviser, because the pages found were not official ones."
      }
     ]
    },
@@ -1047,10 +1046,6 @@
        },
        {
         "q": "How many hours a week can you give? Estimate: 8.",
-        "a": ""
-       },
-       {
-        "q": "Does your job allow a side business?",
         "a": ""
        },
        {
@@ -1110,12 +1105,6 @@
      "text": "Check the name: domain, Instagram and trademark",
      "due": "2027-01-03",
      "id": "ta03"
-    },
-    {
-     "text": "Ask about job permission, in writing",
-     "due": "2027-01-03",
-     "notes": "The plan says to settle this before you take any money.",
-     "id": "ta04"
     },
     {
      "text": "Put the demo kit together",
