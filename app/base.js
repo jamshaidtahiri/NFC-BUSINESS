@@ -40,7 +40,7 @@
   A.addDays = (s, n) => { const d = day(s); d.setDate(d.getDate() + n); return iso(d); };
   A.addMonths = (s, n) => { const d = day(s), want = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(want, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d); };
   A.apart = (a, b) => Math.round((day(b) - day(a)) / 864e5);
-  A.date = s => { const d = day(s); return d ? d.toLocaleDateString('en-US', Object.assign({ month: 'short', day: 'numeric' }, d.getFullYear() !== day(A.today()).getFullYear() ? { year: 'numeric' } : null)) : ''; };
+  A.date = s => { const d = day(s); return d ? d.toLocaleDateString('en-US', Object.assign({ month: 'short', day: 'numeric' }, d.getFullYear() !== day(A.today()).getFullYear() && Math.abs(A.apart(A.today(), s)) > 180 ? { year: 'numeric' } : null)) : ''; };
   A.when = s => { if (!s) return ''; const n = A.apart(A.today(), s); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? -n + ' days ago' : n < 15 ? 'in ' + n + ' days' : A.date(s); };
   A.month = s => day(s.length === 7 ? s + '-01' : s).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   A.count = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
