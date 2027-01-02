@@ -57,7 +57,7 @@
   };
   A.page('budget', { parent: 'money', draw() {
     const any = db().all('budget').length, loose = db().all('purchase').filter(p => !p.budget);
-    return [K.head('Money', 'Planned amounts are estimates. What you really buy fills the last column.', K.btn('Add a line', () => editBudget(), 'go', 'add')), tabs('#/budget'), any ? A.budgetTable() : K.empty('No budget yet.'), loose.length ? h('p', { class: 'hint' }, A.count(loose.length, 'purchase') + ' of ' + rs(A.sum(loose, p => num(p.amount))) + ' not linked to a budget line.') : null];
+    return [K.head('Money', 'Planned amounts are estimates. What you really pay is added when you press “I bought it”.', K.btn('Add a line', () => editBudget(), 'go', 'add')), tabs('#/budget'), any ? A.budgetTable() : K.empty('No budget yet.'), loose.length ? h('p', { class: 'hint' }, A.count(loose.length, 'purchase') + ' of ' + rs(A.sum(loose, p => num(p.amount))) + ' not linked to a budget line.') : null];
   } });
 
   /* ---------- What a stand costs, and what it leaves ---------- */
