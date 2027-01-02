@@ -169,3 +169,7 @@ main#main>details.card{margin-bottom:16px}
 .jobmore{display:block;margin-top:4px}.jobmore b{font-weight:600;color:var(--ink)}.extra{display:grid;gap:8px;justify-items:start;padding:12px 0}.extra .chead{width:100%}
 .parthead{font-size:19px;margin:22px 0 12px}
 .extrapics{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));width:100%}.extrapics .photo img{max-height:none;width:100%}.extra details{width:100%}.extra details img{max-height:none;width:100%}
+.talklinks{display:flex;flex-wrap:wrap;gap:0 16px;flex-basis:100%;padding-left:40px}.task:has(.talklinks){flex-wrap:wrap;row-gap:0}.talklinks a{display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:15px;font-weight:600}.talklinks svg{width:18px;height:18px;flex:none}
+.talk h3{font-size:16px;margin:20px 0 8px}.talk h3:first-child{margin-top:0}.say>div{padding:12px 0 12px 14px;border-left:3px solid var(--tap);margin-bottom:12px}.say .words{font-size:18px;line-height:1.5;margin:0;white-space:pre-line}.say .en{font-size:15.500px;color:var(--soft);margin-top:5px}.reply{margin-bottom:16px}.reply .say>div{margin:6px 0 0}.talk .row{margin:4px 0 8px}
+.talkfold{border-bottom:1px solid var(--line)}.talkfold>summary{padding:12px 0;font-weight:600}.talkfold .talk{padding:0 0 18px}
+@media print{.talkfold:not([open])>.talk{display:block}}

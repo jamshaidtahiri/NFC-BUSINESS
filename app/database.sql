@@ -310,6 +310,13 @@ begin perform public.td_need_owner();
     'back', (select count(distinct k.customer) from public.codes k where k.shop = s.id and k.used >= a and k.used < z and exists (select 1 from public.codes b where b.customer = k.customer and b.used < k.used)))
     from public.shops s where s.id = p_shop);
 end $$;
+-- How often each shop's page was opened: today, in the last 7 days, and in the last 30. Karachi days.
+create or replace function public.owner_opens() returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare t date := (now() at time zone 'Asia/Karachi')::date;
+begin perform public.td_need_owner();
+  return (select coalesce(jsonb_object_agg(x.shop, jsonb_build_object('today', x.a, 'week', x.b, 'month', x.c)), '{}') from (
+    select o.shop, coalesce(sum(o.n) filter (where o.day = t), 0) as a, coalesce(sum(o.n) filter (where o.day > t - 7), 0) as b, sum(o.n) as c from public.td_opens o where o.day > t - 30 and o.day <= t group by o.shop) x);
+end $$;
 -- Customers who agreed to messages, and only those: birthdays in the next days, or not seen for some days, or everyone.
 create or replace function public.owner_customers(p_shop text, p_what text, p_days int default 7) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare t date := (now() at time zone 'Asia/Karachi')::date;
@@ -338,7 +345,7 @@ revoke execute on all functions in schema public from public, anon, authenticate
 grant execute on function public.offer(text), public.offer_mine(text, text, boolean), public.offer_join(text, text, text, text, int, int, boolean), public.page_open(text) to anon, authenticated;
 grant execute on function public.staff_home(), public.staff_save(boolean, int, int, int), public.staff_code(text, boolean), public.staff_forget(text) to authenticated;
 grant execute on function public.td_owner(), public.owner_me(), public.owner_people(), public.owner_add(text), public.owner_remove(text), public.owner_staff(text, text), public.owner_shop(text, text, boolean, int, int, int),
-  public.owner_report(text, date, date), public.owner_customers(text, text, int), public.owner_forget(text, text), public.owner_erase(text) to authenticated;
+  public.owner_report(text, date, date), public.owner_opens(), public.owner_customers(text, text, int), public.owner_forget(text, text), public.owner_erase(text) to authenticated;
 
 -- The first time only: the people you added under Authentication become the owners.
 insert into public.td_owners (user_id) select id from auth.users u where not exists (select 1 from public.td_owners) and not exists (select 1 from public.staff s where s.user_id = u.id);
