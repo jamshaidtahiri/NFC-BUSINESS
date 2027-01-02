@@ -61,7 +61,7 @@
     return K.sheet(o.title, close => {
       const bad = h('p', { class: 'problem', role: 'alert' }), live = h('div', { class: 'live' }); let parts = [];
       const read = quiet => { const out = A.copyOf(rec); delete out.id; for (const p of parts) { try { out[p.k] = p.get(); } catch (e) { if (!quiet) { p.input.focus(); throw e; } } } return out; };
-      const ctx = { again() { if (o.extra) live.replaceChildren(...[].concat(o.extra(read(true), set)).filter(Boolean)); } };
+      const ctx = { again() { if (o.extra) live.replaceChildren(...[].concat(o.extra(Object.assign(read(true), rec.id ? { id: rec.id } : null), set)).filter(Boolean)); } };
       const set = (k, v) => { const p = parts.find(x => x.k === k); if (p) p.input.value = v; };
       parts = o.fields.filter(Boolean).map(f => field(f, rec[f.k], ctx));
       const form = h('form', { class: 'form', novalidate: true, oninput: ctx.again, onchange(e) { if (o.changed) { o.changed(e.target.name, read(true), set); ctx.again(); } }, onsubmit(e) { e.preventDefault(); bad.textContent = ''; let out; try { out = read(); } catch (x) { bad.textContent = x; return; }

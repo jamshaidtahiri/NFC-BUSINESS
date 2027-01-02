@@ -53,7 +53,7 @@
   /* ---------- Sums. "db" gives lists: db.all(kind), db.get(id), db.set() for the settings ---------- */
   const sum = A.sum = (list, f) => list.reduce((a, x) => a + (f ? f(x) : x), 0), C = A.calc = {};
   C.orderTotal = o => num(o.price) + num(o.delivery) - num(o.discount);
-  C.paidFor = (db, key, id) => sum(db.all('payment').filter(p => p[key] === id), p => num(p.amount));
+  C.paidFor = (db, key, id) => !id ? 0 : sum(db.all('payment').filter(p => p[key] === id), p => num(p.amount));
   C.orderDue = (db, o) => o.lent || o.stage === 'Cancelled' ? 0 : C.orderTotal(o) - C.paidFor(db, 'order', o.id);
   C.advance = (db, o) => Math.round(C.orderTotal(o) * num(db.set().advance) / 100);
   C.invoiceTotal = v => sum(v.lines || [], l => num(l.qty) * num(l.price));
@@ -81,7 +81,7 @@
   C.travel = db => num(db.set().travel);
   C.orderCost = function (db, o) {
     const n = num(o.counter) * C.cost(db, 'counter', o.way).total + num(o.table) * C.cost(db, 'table', o.way).total + num(o.plates) * C.cost(db, 'plate', o.way).total;
-    const own = sum(db.all('purchase').filter(p => p.order === o.id), p => num(p.amount)); return { making: n, travel: C.travel(db), own, total: n + C.travel(db) + own };
+    const own = o.id ? sum(db.all('purchase').filter(p => p.order === o.id), p => num(p.amount)) : 0; return { making: n, travel: C.travel(db), own, total: n + C.travel(db) + own };
   };
   C.packCost = (db, p, way) => { const n = p.each ? num(p.min) || 1 : 1; return num(p.counter) * n * C.cost(db, 'counter', way).total + num(p.table) * n * C.cost(db, 'table', way).total + C.travel(db); };
   C.packLeft = (db, p, way) => num(p.price) * (p.each ? num(p.min) || 1 : 1) - C.packCost(db, p, way);
